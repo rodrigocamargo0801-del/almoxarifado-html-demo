@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Almoxarifado · 1.1.70</title>
-  <link rel="stylesheet" href="styles.css?v=1.1.70-diego-20261208-r1" />
+  <title>Almoxarifado · 1.1.72</title>
+  <link rel="stylesheet" href="styles.css?v=1.1.72-recebimento-selecao-20261208" />
 </head>
 <body>
   <header class="topbar">
     <div class="cabecalho-modulo">
-      <div class="topbar-title"><h1>Sistema de Almoxarifado</h1><span class="badge-demo">1.1.70</span></div>
+      <div class="topbar-title"><h1>Sistema de Almoxarifado</h1><span class="badge-demo">1.1.72</span></div>
       <div class="inicio-banner">
         <img src="assets/entrada-ajinomoto.png" alt="Entrada do campus da Ajinomoto" loading="lazy" decoding="async" />
       </div>
@@ -309,6 +309,7 @@
               <option value="consulta">Consulta</option>
             </select>
           </label>
+          <div class="req-workspace">
           <form id="formRequisicao" class="req-shell">
             <div class="req-hero"><div><span class="eyebrow">REQUISIÇÕES DO ALMOXARIFADO</span><h3>Nova Requisição</h3><p class="muted">Informe os dados do solicitante e selecione os materiais. O saldo aparece antes de salvar.</p></div><span class="pill">Rascunho</span></div>
             <div class="req-section"><h4>Dados gerais</h4><div class="row-2">
@@ -321,9 +322,6 @@
             <label>Setor do solicitante (fictício)
               <input type="text" id="reqSetor" value="Oficina " required>
             </label>
-            <label>Transportadora (fictícia)
-              <input type="text" id="reqTransportadora" placeholder="Ex.: Transportadora Aurora">
-            </label>
             <label>Finalidade / observação
               <input type="text" id="reqObs" placeholder="Ex.: manutenção ">
             </label></div>
@@ -332,13 +330,17 @@
             <template id="modeloLinhaReq">
               <fieldset class="item-card linha-req">
                 <legend>Item da requisição</legend>
-                <label>Buscar por código ou nome
-                  <input type="search" data-busca-material-req list="listaMateriaisReq" placeholder="Ex.: 10001 ou luva" autocomplete="off">
-                </label>
-                <label>Material
-                  <select data-material-req required></select>
-                </label>
-                <p class="muted" data-info-material role="status">Selecione um material para ver o saldo disponível.</p>
+                <div class="req-material-grid">
+                  <div class="req-material-campos">
+                    <label>Buscar por código ou nome
+                      <input type="search" data-busca-material-req list="listaMateriaisReq" placeholder="Ex.: 10001 ou luva" autocomplete="off">
+                    </label>
+                    <label>Material
+                      <select data-material-req required></select>
+                    </label>
+                  </div>
+                  <p class="muted material-req-saldo" data-info-material role="status">Selecione um material para ver o saldo disponível.</p>
+                </div>
                 <div class="row-2">
                   <label>Centro de custo (fictício)
                     <input type="text" data-centro-custo value="CC-OFICINA" required>
@@ -357,6 +359,7 @@
             <p class="muted">Acompanhe material, centro, depósito, saldo disponível, unidade e quantidade antes de salvar.</p>
             <div id="resumoReservaMB21" role="status" aria-live="polite"></div>
           </aside>
+          </div>
           <div id="listaRequisicoes" class="list-stack" hidden></div>
         </div>
         <dialog id="dialogEntrega" aria-labelledby="tituloEntrega" aria-describedby="resumoEntrega">
@@ -488,9 +491,9 @@
       </div>
     </form>
   </dialog>
-    <script src="assinaturas-guia.js?v=1.1.70-diego-20261208-r1"></script>
-    <script src="requisicoes.js?v=1.1.70-diego-20261208-r1"></script>
-    <script src="app.js?v=1.1.70-diego-20261208-r1"></script>
+    <script src="assinaturas-guia.js?v=1.1.72-recebimento-selecao-20261208"></script>
+    <script src="requisicoes.js?v=1.1.72-recebimento-selecao-20261208"></script>
+    <script src="app.js?v=1.1.72-recebimento-selecao-20261208"></script>
 </body>
 </html>
 

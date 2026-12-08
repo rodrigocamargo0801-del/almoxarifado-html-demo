@@ -30,7 +30,7 @@ function requisicaoCorrespondenteBusca(req, termo = termoBuscaGeralReq()) {
   const movimentos = state.movimentacoes
     .filter((movimento) => movimento.origem === req.id)
     .flatMap((movimento) => [movimento.material, movimento.obs]);
-  return [req.id, req.solicitante, req.re, req.setor, req.transportadora, req.obs, ...materiais, ...movimentos]
+  return [req.id, req.solicitante, req.re, req.setor, req.obs, ...materiais, ...movimentos]
     .filter(Boolean)
     .some((valor) => String(valor).toLocaleLowerCase("pt-BR").includes(termo));
 }
@@ -301,7 +301,6 @@ formReq.addEventListener("submit", async (event) => {
   const solicitante = document.getElementById("reqSolicitante").value.trim();
   const re = document.getElementById("reqRe").value.trim();
   const setor = document.getElementById("reqSetor").value.trim();
-  const transportadora = document.getElementById("reqTransportadora")?.value.trim() || "";
   if (!setor) {
     showAlert("Informe o setor do solicitante.", "err");
     return;
@@ -335,7 +334,7 @@ formReq.addEventListener("submit", async (event) => {
       if (erro) return { erro };
       const id = "REQ-" + String(atual.requisicoes.length + 1).padStart(3, "0");
       const req = {
-        id, chave: crypto.randomUUID(), criador: operador, solicitante, re, setor, transportadora, obs, itens, revisao: 1, versao: 0,
+        id, chave: crypto.randomUUID(), criador: operador, solicitante, re, setor, obs, itens, revisao: 1, versao: 0,
         assinaturas: [], entregas: [], historico: [], criadoEm: nowLabel()
       };
       registrarEventoReq(req, "Cadastro e reserva", operador);
@@ -703,7 +702,7 @@ function renderRequisicoes() {
     return '<article class="item-card req-gd" tabindex="-1" data-requisicao-id="' + htmlText(req.id) + '">' +
       '<header class="req-gd-topo"><h3>Requisição Digital</h3><div class="req-gd-filtros"><span>Requisição:</span><strong>' + htmlText(req.id) + '</strong><span>Solicitante:</span><strong>' + htmlText(req.solicitante || "Não informado") + '</strong></div></header>' +
       '<div class="req-gd-heading"><div><small>PEDIDO</small><strong>' + htmlText(req.id) + '</strong><span>' + htmlText(req.solicitante || "Não informado") + '</span></div><span class="pill">' + htmlText(situacao) + '</span></div>' +
-      '<p class="muted req-gd-revisao">' + htmlText(descreverSolicitanteReq(req)) + ' · Transportadora: ' + htmlText(req.transportadora || "Não informada") + ' · Revisão ' + htmlText(req.revisao) + '</p>' +
+      '<p class="muted req-gd-revisao">' + htmlText(descreverSolicitanteReq(req)) + ' · Revisão ' + htmlText(req.revisao) + '</p>' +
       (req.obs ? '<p class="muted">Observação: ' + htmlText(req.obs) + '</p>' : '') +
       '<div class="req-gd-corpo"><section>' + renderItensRequisicao(req, editavel) + (reqTemAssinaturaPreservada(req) ? '<p class="muted">Assinaturas preservadas da revisão anterior; não representam aprovação dos dados editados.</p>' : '<p class="muted">Assinaturas simuladas da revisão atual</p>') + '</section><aside class="req-gd-acoes"><div class="req-gd-action-title">Assinaturas</div><div class="btn-row req-gd-signs">' + botoesAssinar + '</div>' + acoes + '<span class="req-gd-state">' + htmlText(situacao) + '</span></aside></div>' + renderHistoricoReq(req) + '</article>';
   }).join("") || '<p class="muted">Nenhuma requisição nesta lista.</p>';

@@ -310,17 +310,13 @@ function loadState() {
   return inicial;
 }
 
-// Migra registros antigos para que a transportadora fique gravada no pedido,
-// na Guia e nas requisições já existentes, sem apagar os demais dados da DEMO.
+// Migra registros antigos para que a transportadora fique gravada no pedido
+// de entrada e na Guia, sem apagar os demais dados da DEMO.
 function preencherTransportadorasExistentes(atual) {
   let mudou = false;
   for (const guia of atual.guias || []) {
     const transportadora = String(guia.transportadora || transportadoraDoFornecedor(guia.fornecedor) || "").trim();
     if (transportadora && guia.transportadora !== transportadora) { guia.transportadora = transportadora; mudou = true; }
-  }
-  for (const req of atual.requisicoes || []) {
-    const transportadora = String(req.transportadora || transportadoraDoFornecedor(req.fornecedor) || "").trim();
-    if (transportadora && req.transportadora !== transportadora) { req.transportadora = transportadora; mudou = true; }
   }
   return mudou;
 }
@@ -1433,12 +1429,14 @@ function abrirGuia(guide, origin) {
     }
     const marcar = document.createElement("input");
     marcar.type = "checkbox"; marcar.checked = selecionados.has(item.id);
-    marcar.disabled = entregue || !recebido;
+    // O fluxo começa pela seleção do material; depois o usuário confirma o
+    // recebimento na mesma linha. Itens já entregues permanecem bloqueados.
+    marcar.disabled = entregue;
     marcar.title = entregue
       ? "Material já entregue"
       : recebido
         ? "Selecionar material para entrega"
-        : "Confirme o recebimento deste material para liberar a seleção";
+        : "Selecionar material antes de confirmar o recebimento";
     marcar.setAttribute("aria-label", "Selecionar " + descricao.textContent);
     marcar.addEventListener("change", () => {
       const almoxarifado = /almoxarifado/i.test(item.solicitante || "");
@@ -1463,6 +1461,10 @@ function abrirGuia(guide, origin) {
       confirmarItem.className = "btn btn-primary btn-sm btn-confirmar-recebimento-item";
       confirmarItem.textContent = "Confirmar recebimento";
       confirmarItem.setAttribute("aria-label", `Confirmar recebimento do item ${item.material}`);
+      confirmarItem.disabled = !selecionados.has(item.id);
+      confirmarItem.title = confirmarItem.disabled
+        ? "Selecione este material para confirmar o recebimento"
+        : "Confirmar recebimento do material selecionado";
       confirmarItem.addEventListener("click", () => confirmarRecebimentoItem(guide.id, item.id, confirmarItem));
       linha.append(confirmarItem);
     }
