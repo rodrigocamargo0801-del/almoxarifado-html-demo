@@ -647,6 +647,7 @@ function switchTab(tabId) {
   });
   if (tabId === "requisicoes") setRequisitionMode("cadastro");
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabId}`));
+  if (tabId === "balanca") renderBalancaGuiasAssinadas();
 }
 
 document.getElementById("btnGoBackup").addEventListener("click", () => switchTab("backup"));
@@ -674,6 +675,7 @@ function renderAll() {
   renderGuias();
   renderHistoricoGuias();
   renderSegundasVias();
+  renderBalancaGuiasAssinadas();
   renderRequisicoes();
   renderRequisitionLookup();
   renderHistoricoRequisicoes();
@@ -979,6 +981,7 @@ let selectedNF = "";
 let selectedTransportadora = "";
 let vistaGuias = "abertas";
 let consultaGuiaHistorica = false;
+let vistaBalancaGuias = "recebidas";
 
 function transportadoraDoFornecedor(fornecedor) {
   const nome = String(fornecedor || "").trim();
@@ -1166,6 +1169,143 @@ function renderSegundasVias() {
     }
   }
 }
+
+function renderBalancaGuiasAssinadas(vista = vistaBalancaGuias) {
+  vistaBalancaGuias = vista === "historico" ? "historico" : "recebidas";
+  const recebidas = vistaBalancaGuias === "recebidas";
+  const painelRecebidas = document.getElementById("painelBalancaRecebidas");
+  const painelHistorico = document.getElementById("painelBalancaHistorico");
+  const abaRecebidas = document.getElementById("abaBalancaRecebidas");
+  const abaHistorico = document.getElementById("abaBalancaHistorico");
+  const lista = document.getElementById(recebidas ? "listaBalancaRecebidas" : "listaHistoricoBalanca");
+  const status = document.getElementById(recebidas ? "statusBalancaRecebidas" : "statusHistoricoBalanca");
+  if (!painelRecebidas || !painelHistorico || !lista || !status) return;
+
+  painelRecebidas.hidden = !recebidas;
+  painelHistorico.hidden = recebidas;
+  abaRecebidas.setAttribute("aria-selected", String(recebidas));
+  abaRecebidas.setAttribute("aria-pressed", String(recebidas));
+  abaHistorico.setAttribute("aria-selected", String(!recebidas));
+  abaHistorico.setAttribute("aria-pressed", String(!recebidas));
+
+  const busca = recebidas ? "" : (document.getElementById("buscaHistoricoBalanca")?.value || "").trim().toLowerCase();
+  const unicas = [...new Map(state.guias
+    .filter(guia => guia.envioBalanca?.guiaAssinada)
+    .map(guia => [guia.id, guia])).values()];
+  const guias = unicas.filter(guia => {
+    const confirmada = Boolean(guia.envioBalanca.confirmacaoBalanca);
+    if (recebidas ? confirmada : !confirmada) return false;
+    return !busca || [guia.id, guia.nf].some(valor => String(valor || "").toLowerCase().includes(busca));
+  });
+  status.textContent = guias.length
+    ? `${guias.length} Guia(s) ${recebidas ? "aguardando confirmação" : "no histórico"}.`
+    : (recebidas ? "Nenhuma Guia assinada aguardando confirmação." : "Nenhuma Guia confirmada encontrada para esse número.");
+  lista.replaceChildren();
+
+  for (const guia of guias) {
+    const envio = guia.envioBalanca;
+    const confirmacao = envio.confirmacaoBalanca;
+    const doc = envio.guiaAssinada;
+    const card = document.createElement("article");
+    card.className = "item-card";
+    const topo = document.createElement("div");
+    topo.className = "item-head";
+    const numero = document.createElement("strong");
+    numero.textContent = `${guia.id} · ${guia.nf}`;
+    const pill = document.createElement("span");
+    pill.className = `pill ${confirmacao ? "ok" : "warn"}`;
+    pill.textContent = confirmacao ? "Recebida" : "Aguardando confirmação";
+    topo.append(numero, pill);
+    const detalhe = document.createElement("p");
+    detalhe.textContent = confirmacao
+      ? `Confirmada pela Balança em ${confirmacao.data}`
+      : `Enviada pelo Almoxarifado em ${envio.enviadaEm} · ${transportadoraDaGuia(guia) || "Transportadora não informada"}`;
+    const descricao = document.createElement("p");
+    descricao.className = "muted";
+    descricao.textContent = "Documento da mesma Guia assinada; abrir ou confirmar não altera o estoque.";
+
+    const documento = document.createElement("section");
+    documento.className = "balanca-documento-assinado";
+    documento.hidden = true;
+    documento.setAttribute("aria-label", `Documento assinado da Guia ${guia.id}`);
+    const tituloDocumento = document.createElement("h4");
+    tituloDocumento.textContent = `Guia de Entrada ${guia.id} · assinada pelo Almoxarifado`;
+    documento.append(tituloDocumento);
+    const infoDocumento = document.createElement("p");
+    infoDocumento.textContent = `NF ${doc.nf || "—"} · ${doc.fornecedor || "Fornecedor não informado"} · Situação: ${doc.status || "—"}`;
+    documento.append(infoDocumento);
+    for (const item of itensDaGuia(doc)) {
+      const linha = document.createElement("article");
+      linha.className = "item-card";
+      const nomeItem = document.createElement("strong");
+      nomeItem.textContent = `${item.material} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
+      linha.append(nomeItem);
+      const assinatura = item.assinaturas?.almoxarife || window.assinaturaDoAlmoxarife?.(doc, item.solicitante || "Não informado");
+      const dadosAssinatura = document.createElement("p");
+      dadosAssinatura.textContent = assinatura
+        ? `Conferência assinada por ${assinatura.nome || "Almoxarifado"} · RE ${assinatura.re || "não informado"} · ${assinatura.data || "data não informada"}`
+        : "Assinatura da conferência não localizada nesta linha.";
+      linha.append(dadosAssinatura);
+      if (assinatura?.imagem && window.assinaturaTemDesenho?.(assinatura)) {
+        const imagem = document.createElement("img");
+        imagem.className = "segunda-via-assinatura";
+        imagem.src = assinatura.imagem;
+        imagem.alt = `Assinatura de ${assinatura.nome || "Almoxarifado"} na Guia ${guia.id}`;
+        linha.append(imagem);
+      }
+      documento.append(linha);
+    }
+
+    const abrir = document.createElement("button");
+    abrir.type = "button";
+    abrir.className = "btn btn-primary btn-sm";
+    abrir.textContent = "Abrir documento assinado";
+    abrir.setAttribute("aria-expanded", "false");
+    abrir.addEventListener("click", () => {
+      documento.hidden = !documento.hidden;
+      abrir.setAttribute("aria-expanded", String(!documento.hidden));
+      abrir.textContent = documento.hidden ? "Abrir documento assinado" : "Fechar documento";
+    });
+    card.append(topo, detalhe, descricao, abrir, documento);
+
+    if (!confirmacao) {
+      const confirmar = document.createElement("button");
+      confirmar.type = "button";
+      confirmar.className = "btn btn-secondary btn-sm";
+      confirmar.textContent = "Confirmar recebimento na Balança";
+      confirmar.addEventListener("click", async () => {
+        const resultado = await alterarEstadoDemo(atual => {
+          const atualGuia = atual.guias.find(item => item.id === guia.id);
+          const atualEnvio = atualGuia?.envioBalanca;
+          if (!atualEnvio?.guiaAssinada) return { erro: "Guia assinada não encontrada na Balança." };
+          if (atualEnvio.confirmacaoBalanca) return { mensagem: "O recebimento desta Guia já foi confirmado." };
+          const data = nowLabel();
+          atualEnvio.confirmacaoBalanca = { responsavel: "Balança · usuário fictício", data };
+          atualEnvio.historico ??= [];
+          atualEnvio.historico.push({ evento: "Recebimento da Guia assinada confirmado pela Balança", responsavel: "Balança · usuário fictício", data });
+          return {};
+        });
+        showAlert(resultado.erro || resultado.mensagem || "Recebimento da Guia assinada confirmado e salvo no histórico.", resultado.erro ? "err" : "ok");
+        if (!resultado.erro) renderBalancaGuiasAssinadas("historico");
+      });
+      card.append(confirmar);
+    } else {
+      const eventos = document.createElement("p");
+      eventos.className = "guia-segunda-via-lista-status";
+      eventos.textContent = `Histórico: ${(envio.historico || []).map(item => `${item.evento} — ${item.responsavel} — ${item.data}`).join("; ")}`;
+      card.append(eventos);
+    }
+    lista.append(card);
+  }
+}
+
+document.getElementById("abaBalancaRecebidas")?.addEventListener("click", () => renderBalancaGuiasAssinadas("recebidas"));
+document.getElementById("abaBalancaHistorico")?.addEventListener("click", () => renderBalancaGuiasAssinadas("historico"));
+document.getElementById("formHistoricoBalanca")?.addEventListener("submit", event => {
+  event.preventDefault();
+  renderBalancaGuiasAssinadas("historico");
+});
+document.getElementById("formHistoricoBalanca")?.addEventListener("reset", () => setTimeout(() => renderBalancaGuiasAssinadas("historico")));
 
 document.getElementById("formHistoricoGuias").addEventListener("submit", (event) => {
   event.preventDefault();

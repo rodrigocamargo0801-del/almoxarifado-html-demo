@@ -36,6 +36,20 @@ function assinaturasDosAlmoxarifes(guia) {
   return assinaturas && typeof assinaturas === "object" ? assinaturas : {};
 }
 
+function assinaturaDaViaBalanca(guia, assinatura) {
+  if (!assinatura) return false;
+  const assinaturasDaBalanca = [
+    guia?.segundaVia?.assinaturaBalanca,
+    guia?.segundaVia?.assinaturaAlmoxarifado,
+    guia?.envioBalanca?.assinaturaBalanca,
+    guia?.envioBalanca?.confirmacaoBalanca?.assinatura
+  ].filter(Boolean);
+  return assinaturasDaBalanca.some(registro => registro === assinatura || (
+    registro.nome === assinatura.nome && String(registro.re || "") === String(assinatura.re || "") &&
+    registro.data === assinatura.data && registro.imagem === assinatura.imagem
+  ));
+}
+
 function assinaturaDoAlmoxarife(guia, pessoa) {
   const porPessoa = assinaturasDosAlmoxarifes(guia)[pessoa];
   if (porPessoa) {
@@ -57,11 +71,13 @@ function assinaturaDoAlmoxarife(guia, pessoa) {
 
 function assinaturaDoSolicitante(guia, pessoa) {
   const porPessoa = assinaturasDosSolicitantes(guia)[pessoa];
-  if (porPessoa) return porPessoa;
+  if (porPessoa) return assinaturaDaViaBalanca(guia, porPessoa) ? null : porPessoa;
   // Compatibilidade: uma guia antiga com uma única assinatura geral pode
   // continuar sendo consultada enquanto novas assinaturas usam o mapa por pessoa.
   const pessoas = [...new Set(itensDaGuia(guia).filter(item => !/almoxarifado/i.test(item.solicitante || "")).map(nomeSolicitanteDoItem))];
-  return pessoas.length === 1 && pessoa === pessoas[0] ? guia?.assinaturas?.solicitante || null : null;
+  const assinaturaLegada = guia?.assinaturas?.solicitante || null;
+  if (assinaturaDaViaBalanca(guia, assinaturaLegada)) return null;
+  return pessoas.length === 1 && pessoa === pessoas[0] ? assinaturaLegada : null;
 }
 
 // PNG desenhado pelo canvas e SVG de assinatura simulada são exibidos; o PNG 1x1 antigo continua sendo apenas marcador.
@@ -421,7 +437,15 @@ document.getElementById("formAssinatura").onsubmit = async evento => {
     } else if (ref.papel === "solicitante" && ref.pessoa) {
       guia.assinaturas ??= {};
       guia.assinaturas.solicitantes ??= {};
-      if (guia.assinaturas.solicitantes[ref.pessoa]) return { erro: "Este solicitante já assinou a Guia." };
+      const assinaturaSolicitanteExistente = guia.assinaturas.solicitantes[ref.pessoa];
+      if (assinaturaSolicitanteExistente && !assinaturaDaViaBalanca(guia, assinaturaSolicitanteExistente)) {
+        return { erro: "Este solicitante já assinou a Guia." };
+      }
+      // Remove apenas o espelho legado da assinatura da via da Balança. O
+      // registro original permanece na via secundária; a assinatura do
+      // solicitante fica isolada no mapa por pessoa da 1ª via.
+      if (assinaturaSolicitanteExistente) delete guia.assinaturas.solicitantes[ref.pessoa];
+      if (assinaturaDaViaBalanca(guia, guia.assinaturas.solicitante)) delete guia.assinaturas.solicitante;
       guia.assinaturas.solicitantes[ref.pessoa] = registro;
     } else if (ref.papel === "almoxarife" && ref.pessoa) {
       guia.assinaturas ??= {};

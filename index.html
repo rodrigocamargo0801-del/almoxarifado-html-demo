@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Almoxarifado · 1.1.75</title>
-  <link rel="stylesheet" href="styles.css?v=1.1.75-guia-assinada-balanca-20261208" />
+  <title>Almoxarifado · 1.1.76</title>
+  <link rel="stylesheet" href="styles.css?v=1.1.76-guia-assinada-balanca-20261208" />
 </head>
 <body>
   <header class="topbar">
     <div class="cabecalho-modulo">
-      <div class="topbar-title"><h1>Sistema de Almoxarifado</h1><span class="badge-demo">1.1.75</span></div>
+      <div class="topbar-title"><h1>Sistema de Almoxarifado</h1><span class="badge-demo">1.1.76</span></div>
       <div class="inicio-banner">
         <img src="assets/entrada-ajinomoto.png" alt="Entrada do campus da Ajinomoto" loading="lazy" decoding="async" />
       </div>
@@ -117,6 +117,33 @@
           </form>
         </div>
       </div>
+      <section class="card balanca-assinadas-card" aria-labelledby="tituloGuiasAssinadasBalanca">
+        <h3 id="tituloGuiasAssinadasBalanca">Guias assinadas recebidas</h3>
+        <p class="muted">Acompanhe as Guias enviadas pelo Almoxarifado. A confirmação da Balança registra o recebimento sem lançar estoque novamente.</p>
+        <div class="btn-row status-tabs" role="tablist" aria-label="Guias recebidas e histórico da Balança">
+          <button type="button" role="tab" class="btn btn-secondary" id="abaBalancaRecebidas" aria-controls="painelBalancaRecebidas" aria-selected="true" aria-pressed="true">Recebidas</button>
+          <button type="button" role="tab" class="btn btn-secondary" id="abaBalancaHistorico" aria-controls="painelBalancaHistorico" aria-selected="false" aria-pressed="false">Histórico</button>
+        </div>
+        <section id="painelBalancaRecebidas" role="tabpanel" aria-labelledby="abaBalancaRecebidas">
+          <h4>Guias assinadas recebidas</h4>
+          <p id="statusBalancaRecebidas" class="muted" role="status"></p>
+          <div id="listaBalancaRecebidas" class="list-stack"></div>
+        </section>
+        <section id="painelBalancaHistorico" role="tabpanel" aria-labelledby="abaBalancaHistorico" hidden>
+          <h4>Histórico de Guias da Balança</h4>
+          <form id="formHistoricoBalanca">
+            <label>Número da Guia ou NF
+              <input type="search" id="buscaHistoricoBalanca" placeholder="GUIA-001 ou NF-2026-001" autocomplete="off" />
+            </label>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Consultar Histórico</button>
+              <button type="reset" class="btn btn-secondary">Limpar</button>
+            </div>
+          </form>
+          <p id="statusHistoricoBalanca" class="muted" role="status"></p>
+          <div id="listaHistoricoBalanca" class="list-stack"></div>
+        </section>
+      </section>
     </section>
 
     <section id="tab-guias-segunda" class="panel" aria-labelledby="tituloGuiasSegunda">
@@ -491,9 +518,9 @@
       </div>
     </form>
   </dialog>
-    <script src="assinaturas-guia.js?v=1.1.75-guia-assinada-balanca-20261208"></script>
-    <script src="requisicoes.js?v=1.1.75-guia-assinada-balanca-20261208"></script>
-    <script src="app.js?v=1.1.75-guia-assinada-balanca-20261208"></script>
+    <script src="assinaturas-guia.js?v=1.1.76-guia-assinada-balanca-20261208-qa-assinatura-isolada-save-clean"></script>
+    <script src="requisicoes.js?v=1.1.76-guia-assinada-balanca-20261208"></script>
+    <script src="app.js?v=1.1.76-guia-assinada-balanca-20261208-qa-guias-balanca-historico-v2"></script>
 </body>
 </html>
 
