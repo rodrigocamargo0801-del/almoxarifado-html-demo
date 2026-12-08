@@ -1518,6 +1518,11 @@ function abrirGuia(guide, origin) {
   const situacao = document.createElement("p");
   situacao.textContent = situacaoGuia(guide) + (recebida && guide.recebidaEm ? " em " + guide.recebidaEm : "");
   const itensSelecionados = todosItens.filter(item => selecionados.has(item.id));
+  // A assinatura só é liberada depois que todos os materiais da Guia foram
+  // recebidos. O detalhe continua aberto para registrar cada recebimento,
+  // mas não expõe botões de assinatura enquanto houver pendência.
+  const todosMateriaisRecebidos = todosItens.length > 0 &&
+    todosItens.every(item => itemRecebido(guide, item));
   const pessoasSelecionadas = [...new Set(itensSelecionados
     .filter(item => !/almoxarifado/i.test(item.solicitante || "") && !item.entregaGuia)
     .map(nomeSolicitanteDoItem))];
@@ -1529,9 +1534,14 @@ function abrirGuia(guide, origin) {
     ...guide,
     itens: itensSelecionados,
     __solicitanteAtivo: solicitanteContexto,
-    __almoxItemSelecionado: almoxItemSelecionado
+    __almoxItemSelecionado: almoxItemSelecionado,
+    __bloquearAssinaturaSemRecebimento: !todosMateriaisRecebidos
   };
-  const painelGuia = itensSelecionados.length ? guiaParaAssinatura : { ...guide, __bloquearAssinaturaSemSelecao: true };
+  const painelGuia = !todosMateriaisRecebidos
+    ? { ...guide, __bloquearAssinaturaSemRecebimento: true }
+    : itensSelecionados.length
+      ? guiaParaAssinatura
+      : { ...guide, __bloquearAssinaturaSemSelecao: true };
   // A segunda via é uma ação operacional do Almoxarifado enquanto a Guia está
   // em aberto. Em Guias entregues, permanece apenas o histórico da entrega,
   // sem reabrir a assinatura da segunda via.

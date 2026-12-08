@@ -102,6 +102,14 @@ function painelAssinaturasGuia(guia) {
       ? "Cada solicitante assina somente os próprios itens. Depois de uma entrega, os demais solicitantes continuam livres para assinar."
       : "Uma assinatura do solicitante vale para todos os seus itens selecionados nesta Guia.";
   painel.append(resumo);
+  if (guia.__bloquearAssinaturaSemRecebimento) {
+    const aviso = document.createElement("p");
+    aviso.className = "assinaturas-aguardando-recebimento";
+    aviso.setAttribute("role", "status");
+    aviso.textContent = "Confirme o recebimento de todos os materiais da Guia para liberar as assinaturas.";
+    painel.append(aviso);
+    return painel;
+  }
   const papeis = document.createElement("div");
   papeis.className = "papeis-assinatura";
   const solicitanteAtivo = guia.__solicitanteAtivo || "";
