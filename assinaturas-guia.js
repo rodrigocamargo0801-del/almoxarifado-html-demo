@@ -376,6 +376,25 @@ document.getElementById("formAssinatura").onsubmit = async evento => {
   const imagem = telaTraco.toDataURL("image/png");
   const salvar = evento.currentTarget.querySelector('[type="submit"]');
   salvar.disabled = true;
+  if (ref.confirmacaoBalanca) {
+    const resultadoBalanca = await alterarEstadoDemo(atual => {
+      const guia = atual.guias.find(item => item.id === ref.guiaId && item.nf === ref.nf);
+      const envio = guia?.envioBalanca;
+      if (!envio?.guiaAssinada) return { erro: "Guia assinada não encontrada na Balança." };
+      if (envio.confirmacaoBalanca) return { erro: "O recebimento desta Guia já foi confirmado pela Balança." };
+      const data = nowLabel();
+      envio.confirmacaoBalanca = { responsavel: nome, nome, re, imagem, data, assinatura: { nome, re, imagem, data } };
+      envio.historico ??= [];
+      envio.historico.push({ evento: "Recebimento da Guia assinada confirmado pela Balança", responsavel: nome, re, data });
+      return {};
+    });
+    salvar.disabled = false;
+    if (resultadoBalanca.erro) { erroAssinatura.textContent = resultadoBalanca.erro; return; }
+    dialogAssinatura.close();
+    window.renderBalancaGuiasAssinadas?.("historico");
+    showAlert("Recebimento assinado pela Balança e salvo no Histórico.", "ok");
+    return;
+  }
   if (ref.segundaVia) {
     const resultadoSegundaVia = await alterarEstadoDemo(atual => {
       const guia = atual.guias.find(item => item.id === ref.guiaId && item.nf === ref.nf);
@@ -500,6 +519,15 @@ window.abrirAssinaturaRequisicao = (req, papel) => {
 window.abrirAssinaturaSegundaVia = (guia) => {
   assinaturaEmEdicao = { guiaId: guia.id, nf: guia.nf, segundaVia: true };
   document.getElementById("contextoAssinatura").textContent = `${guia.id} · recebimento da segunda via · Almoxarifado`;
+  nomeAssinatura.value = "";
+  reAssinatura.value = "";
+  limparTracoGuia();
+  dialogAssinatura.showModal();
+  nomeAssinatura.focus();
+};
+window.abrirAssinaturaRecebimentoBalanca = (guia) => {
+  assinaturaEmEdicao = { guiaId: guia.id, nf: guia.nf, confirmacaoBalanca: true };
+  document.getElementById("contextoAssinatura").textContent = `${guia.id} · recebimento da 2ª via · Balança`;
   nomeAssinatura.value = "";
   reAssinatura.value = "";
   limparTracoGuia();

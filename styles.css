@@ -540,6 +540,19 @@ img { max-width: 100%; height: auto; }
 .gd-layout > .gd-items .guia-item-descricao { font-size:1rem; font-weight:650; }
 .gd-layout > .gd-items .estado-item { color:#c41118; font-weight:700; white-space:nowrap; }
 .gd-layout > .gd-items .guia-item.entregue .estado-item { color:#17642e; }
+/* A 1ª via preserva as confirmações internamente, mas não imprime o selo. */
+.gd-layout.via-operacional > .gd-items .estado-item.recebido { display:none; }
+@media print {
+  .gd-layout.via-operacional > .gd-items .estado-item.recebido { display:none !important; }
+  body.imprimir-primeira-via > * { visibility:hidden !important; }
+  body.imprimir-primeira-via #tab-guias { display:block !important; visibility:visible !important; }
+  body.imprimir-primeira-via #tab-guias > *:not(#cardGuiasAbertas) { display:none !important; }
+  body.imprimir-primeira-via #cardGuiasAbertas > *:not(#detalheGuia) { display:none !important; }
+  body.imprimir-primeira-via #detalheGuia { display:block !important; position:static; inset:auto; width:100%; margin:0; padding:0; border:0; visibility:visible !important; }
+  body.imprimir-primeira-via #detalheGuia * { visibility:visible !important; }
+  body.imprimir-primeira-via #detalheGuia button, body.imprimir-primeira-via #detalheGuia input, body.imprimir-primeira-via #detalheGuia select, body.imprimir-primeira-via #detalheGuia .guia-segunda-via, body.imprimir-primeira-via #detalheGuia .guia-pdf-controles { display:none !important; }
+  body.imprimir-primeira-via #detalheGuia .estado-item.recebido { display:none !important; }
+}
 .gd-layout > .gd-items .btn-confirmar-recebimento-item { grid-column:5; grid-row:1; justify-self:end; min-width:11rem; white-space:nowrap; }
 .gd-layout > .gd-items .guia-item-assinaturas { grid-column: 3 / -1; display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; color:#315b3d; font-size:.82rem; border-top:1px solid #d9efdf; padding-top:.3rem; }
 .gd-layout > .gd-items .guia-item-assinaturas img { width:7rem; height:2.2rem; object-fit:contain; background:#fff; border:1px solid #cfe4d4; border-radius:.25rem; }
@@ -571,3 +584,28 @@ img { max-width: 100%; height: auto; }
 .req-gd-state { display:block; margin-top:.7rem; color:#96232b; font-size:.85rem; font-weight:700; }
 .req-gd-footer { display:flex; justify-content:space-between; gap:1rem; padding:.5rem 2.8%; color:#fff; background:linear-gradient(108deg,#c60f15,#b80e15 65%,#ce151a); font-size:.75rem; font-weight:700; }
 @media (max-width:720px) { .gd-layout > .gd-items .guia-item { grid-template-columns:1.5rem 4.8rem minmax(0,1fr); } .req-gd-corpo .guia-item { grid-template-columns:4.8rem minmax(0,1fr); } .gd-layout > .gd-items .guia-foto, .req-gd-corpo .guia-foto { width:4.8rem; height:4.8rem; } .gd-layout > .gd-items .estado-item { grid-column:3; justify-self:start; } .gd-layout > .gd-items .btn-confirmar-recebimento-item { grid-column:3; grid-row:auto; justify-self:start; min-width:0; white-space:normal; } .gd-layout > .gd-items .guia-item-assinaturas { grid-column:3; } .req-gd-corpo .estado-item { grid-column:2; justify-self:start; } .req-gd-corpo { grid-template-columns:1fr; } .req-gd-footer { flex-wrap:wrap; } }
+
+.documento-segunda-via-dialog { width:min(52rem,94vw); max-width:94vw; max-height:90vh; overflow:auto; padding:1.5rem; border:1px solid #cfe4d4; border-radius:.6rem; }
+.documento-segunda-via-dialog::backdrop { background:rgba(22,31,43,.55); }
+.documento-segunda-via-dialog h2 { color:#96232b; }
+.assinatura-balanca-documento { margin:1rem 0; padding:1rem; border:2px solid #17642e; border-radius:.5rem; background:#f5fff7; }
+.assinatura-balanca-documento h3 { margin-top:0; }
+@media print {
+  body:has(> .documento-segunda-via-dialog[open]) > :not(.documento-segunda-via-dialog[open]) { display:none !important; }
+  .documento-segunda-via-dialog[open] { display:block; position:static; inset:auto; width:100%; max-width:none; max-height:none; overflow:visible; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; }
+  .documento-segunda-via-dialog::backdrop, .documento-segunda-via-controles { display:none !important; }
+}
+
+@media print {
+  body.imprimir-primeira-via > :not(main.container),
+  body.imprimir-primeira-via > main.container > :not(#tab-guias) { display:none !important; }
+  body.imprimir-primeira-via > main.container { width:100%; max-width:none; margin:0; padding:0; }
+  body.imprimir-primeira-via #detalheGuia .guia-item {
+    grid-template-columns:4.8rem minmax(0,1fr) auto; break-inside:avoid;
+  }
+  body.imprimir-primeira-via #detalheGuia .guia-foto { grid-area:1 / 1; width:4.8rem; height:4.8rem; }
+  body.imprimir-primeira-via #detalheGuia .guia-item-descricao { grid-area:1 / 2; }
+  body.imprimir-primeira-via #detalheGuia .estado-item { grid-area:1 / 3; }
+  body.imprimir-primeira-via #detalheGuia .guia-item-assinaturas { grid-column:2 / -1; }
+  body.imprimir-primeira-via #detalheGuia .registro-assinatura { break-inside:avoid; }
+}
