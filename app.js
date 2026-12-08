@@ -1633,6 +1633,11 @@ function abrirGuia(guide, origin) {
     if (!atualizada) return false;
     guide = atualizada;
     render();
+    // A atualização também redesenha a lista de Guias. Como o detalhe fica
+    // depois dela no documento, o navegador pode voltar para o topo e deixar
+    // o botão de recebimento fora da vista. Reposicione o detalhe após cada
+    // recebimento para manter a conferência da mesma Guia visível.
+    guideDetail.scrollIntoView({ behavior: "auto", block: "start" });
     return true;
   };
   render();
