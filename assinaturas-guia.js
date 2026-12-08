@@ -436,6 +436,9 @@ document.getElementById("formAssinatura").onsubmit = async evento => {
       guia.assinaturas ??= {};
       guia.assinaturas[ref.papel] = registro;
     }
+    // O envio automático é idempotente e só ocorre quando toda a Guia foi
+    // recebida e cada item tem assinatura válida de conferência do Almoxarife.
+    window.registrarEnvioGuiaAssinadaBalanca?.(guia);
     return {};
   });
   salvar.disabled = false;

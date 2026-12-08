@@ -311,6 +311,8 @@ select {
 }
 
 .painel-entregas-guia { margin: 1rem 2.8%; padding: 1rem; border: 1px solid #e3babd; border-radius: .55rem; background: #fff; }
+.balanca-documento-assinado { display: grid; gap: .6rem; margin-block: .8rem; padding: 1rem; border: 2px solid #17642e; border-radius: .5rem; background: #f5fff7; }
+.balanca-documento-assinado h4, .balanca-documento-assinado p { margin-block: .25rem; }
 .painel-entregas-guia h3 { margin-top: 0; }
 .guia-resumo-entrega { font-weight: 700; color: #8f1219; }
 .lista-entregas-guia { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
