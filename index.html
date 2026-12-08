@@ -1,0 +1,504 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Almoxarifado · 1.1.70</title>
+  <link rel="stylesheet" href="styles.css?v=1.1.70-diego-20261208-r1" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="cabecalho-modulo">
+      <div class="topbar-title"><h1>Sistema de Almoxarifado</h1><span class="badge-demo">1.1.70</span></div>
+      <div class="inicio-banner">
+        <img src="assets/entrada-ajinomoto.png" alt="Entrada do campus da Ajinomoto" loading="lazy" decoding="async" />
+      </div>
+    </div>
+    <div class="topbar-inner">
+      <div>
+        <span class="badge-demo">DADOS FICTÍCIOS LOCAIS</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="btnQuickBackup">Salvar cópia de segurança</button>
+        <button type="button" class="btn btn-outline" id="btnGoBackup">Backup &amp; Restauração</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Módulos do Almoxarifado">
+      <button type="button" class="tab active" data-tab="inicio" aria-current="page">Início</button>
+      <button type="button" class="tab" data-tab="balanca">Balança</button>
+      <button type="button" class="tab" data-tab="guias">1ª via · Guias de Entrada</button>
+      <button type="button" class="tab" data-tab="guias-segunda">2ª via · Balança</button>
+      <button type="button" class="tab" data-tab="requisicoes">Requisições</button>
+      <button type="button" class="tab" data-tab="movimentacoes">Movimentações</button>
+      <button type="button" class="tab" data-tab="inventario">Inventário</button>
+      <button type="button" class="tab" data-tab="backup">Backup &amp; Restauração</button>
+      <button type="button" class="tab" data-tab="testes">Testes</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="alertBox" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <!-- INÍCIO -->
+    <section id="tab-inicio" class="panel active">
+      <div class="home-intro">
+        <div class="home-intro-copy">
+          <h2>Visão geral do Almoxarifado</h2>
+          <p class="muted">
+            Confira o estoque, acompanhe requisições e registre movimentações com dados fictícios.
+            As alterações ficam salvas neste navegador e podem ser exportadas ou restauradas.
+          </p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="abrirConsultaGuias">Guia de Entrada</button>
+        <button type="button" class="btn btn-primary" id="abrirRequisicoes">Requisições</button>
+        <button type="button" class="btn btn-primary" id="abrirBalanca">Balança</button>
+      </div>
+      <div class="cards-grid" id="summaryCards"></div>
+      <div id="alertasValidade" class="card validade-dashboard" aria-live="polite"></div>
+      <div class="rules-box">
+        <h3>Regras ativas neste ambiente</h3>
+        <ul>
+            <li><strong>Balança:</strong> informe o número do pedido, abra os dados fictícios, selecione os itens um a um e confira o peso com <strong>3 casas decimais</strong> (ex.: <code>12,555</code>). Divergência com o peso da NF bloqueia o avanço.</li>
+            <li>Na Guia, escolha o solicitante no filtro; todos os itens pendentes dele ficam marcados automaticamente. O sistema limita assinaturas e entrega a essa seleção. Confirmar o recebimento muda a situação da guia para <strong>Recebida</strong>.</li>
+          <li>Quando o solicitante é <strong>Almoxarifado</strong>, a Requisição e a Guia exibem o <strong>endereço de estoque</strong>. O QR Code fica no endereço físico; o colaborador lê o código no campo da tela e o sistema mostra ✓ verde ou ✕ vermelho conforme a conferência.</li>
+          <li>Cadastrar a requisição reserva as quantidades. O aprovador e o almoxarifado assinam nessa ordem. Na retirada, o solicitante confirma quanto recebeu de cada item. A confirmação registra as saídas e reduz o estoque e a reserva nessas quantidades.</li>
+          <li>Após uma entrega parcial, o restante fica reservado para outra retirada. Cancelar as pendências libera apenas essa reserva.</li>
+          <li><strong>Movimentações × Inventário:</strong> módulos separados; Movimentações inclui campo opcional <strong>Observação</strong>.</li>
+        </ul>
+      </div>
+      <p><a href="Roteiro.html">Abrir roteiro de teste e saldos esperados</a></p>
+    </section>
+
+    <!-- BALANÇA & GUIA -->
+    <section id="tab-balanca" class="panel">
+      <h2>Balança</h2>
+      <div class="weighing-card">
+        <div class="card">
+          <h3>Localizar pedido e gerar Guia de Entrada</h3>
+          <form id="formBalanca">
+            <label>Número do pedido (fictício)
+              <div class="input-with-action">
+                <input type="text" id="pedidoNumero" placeholder="PED-001" autocomplete="off" required />
+                <button type="button" class="btn btn-secondary" id="buscarPedido">Abrir pedido</button>
+              </div>
+            </label>
+            <div id="pedidoFeedback" class="inline-msg" role="status"></div>
+            <div id="pedidoResumo" class="detail-box" hidden></div>
+            <div id="itensPedido" class="list-stack" hidden></div>
+            <div id="dadosPesagem" class="row-2" hidden>
+              <label>Peso na NF (3 casas decimais)
+                <input type="text" id="pesoNF" readonly required />
+              </label>
+              <label>Peso observado na Balança (3 casas)
+                <input type="text" id="pesoBalanca" placeholder="Digite o peso observado" required />
+              </label>
+            </div>
+            <div id="balancaFeedback" class="inline-msg" role="status"></div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="gerarGuia" disabled>Gerar Guia</button>
+              <button type="button" class="btn btn-secondary" id="btnAbrirGuiaGerada" hidden>Abrir guia gerada</button>
+            </div>
+            <div class="detail-box" aria-label="Buscar guia na Balança">
+              <h4>Buscar Guia / NF / Transportadora</h4>
+              <div class="input-with-action">
+                <input type="search" id="buscaGuiaBalanca" placeholder="GUIA-001, NF-2026-001 ou transportadora" autocomplete="off" />
+                <button type="button" class="btn btn-secondary" id="buscarGuiaBalanca">Abrir guia</button>
+              </div>
+              <p id="statusBuscaGuiaBalanca" class="muted" role="status"></p>
+            </div>
+            <section id="segundaViaBalanca" class="segunda-via-panel" hidden aria-label="Segunda via da Guia digital">
+              <h4>Segunda via da Guia digital</h4>
+              <p id="segundaViaBalancaStatus" class="muted">Após gerar a Guia, a segunda via ficará vinculada à Balança e será assinada somente pelo Almoxarifado.</p>
+              <input type="hidden" id="destinatarioSegundaVia" value="Balança / Conferência" />
+              <button type="button" class="btn btn-secondary" id="enviarSegundaVia" disabled>Registrar segunda via para a Balança</button>
+            </section>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-guias-segunda" class="panel" aria-labelledby="tituloGuiasSegunda">
+      <h2 id="tituloGuiasSegunda" tabindex="-1">2ª via · Balança</h2>
+      <div class="card">
+        <p class="muted">A segunda via é idêntica à primeira, vinculada à mesma Guia/NF e destinada à Balança. Somente o Almoxarifado assina a via de retorno.</p>
+        <form id="formConsultaSegundasVias">
+          <div class="row-2">
+            <label>Guia ou nota fiscal
+              <input type="search" id="consultaSegundaViaBusca" placeholder="GUIA-001 ou NF-2026-001" autocomplete="off" />
+            </label>
+            <label>Transportadora
+              <input type="search" id="consultaSegundaViaTransportadora" placeholder="Ex.: Transportadora Aurora" autocomplete="off" />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Consultar 2ª via</button>
+            <button type="reset" class="btn btn-secondary">Limpar</button>
+          </div>
+        </form>
+        <p id="statusConsultaSegundasVias" role="status"></p>
+        <div id="listaSegundasVias" class="list-stack"></div>
+      </div>
+    </section>
+
+    <section id="tab-guias" class="panel" aria-labelledby="tituloGuias">
+      <h2 id="tituloGuias" tabindex="-1">Guias de Entrada</h2>
+      <div class="btn-row status-tabs" id="modosGuias" role="tablist" aria-label="Áreas de Guias de Entrada">
+        <button type="button" role="tab" class="btn btn-secondary" id="mostrarGuiasAbertas" aria-controls="cardGuiasAbertas" aria-selected="true" aria-pressed="true">Guias em aberto</button>
+        <button type="button" role="tab" class="btn btn-secondary" id="mostrarGuiasEntregues" aria-controls="historicoGuiasCard" aria-selected="false" aria-pressed="false">Guias entregues</button>
+      </div>
+      <div class="card" id="cardGuiasAbertas" role="tabpanel" aria-labelledby="mostrarGuiasAbertas">
+        <h3>Guias em aberto</h3>
+        <form id="formConsultaGuia">
+          <label>Nota fiscal (NF)
+            <input type="text" id="consultaGuiaNF" autocomplete="off" />
+          </label>
+          <label>Transportadora
+            <input type="text" id="consultaGuiaTransportadora" autocomplete="off" placeholder="Ex.: Transportadora Aurora" />
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Consultar</button>
+            <button type="reset" class="btn btn-secondary">Limpar</button>
+          </div>
+        </form>
+        <p id="statusConsultaGuias" role="status"></p>
+        <div id="listaGuias" class="list-stack"></div>
+        <div id="detalheGuia" class="detail-box" tabindex="-1" hidden></div>
+      </div>
+      <div class="card" id="historicoGuiasCard" role="tabpanel" aria-labelledby="mostrarGuiasEntregues">
+        <h3>Guias entregues</h3>
+        <p class="muted">Separe as guias por situação. Guias em aberto podem ser recebidas e assinadas; guias entregues ficam apenas para consulta.</p>
+        <form id="formHistoricoGuias">
+          <div class="row-2">
+            <label>Número da guia ou NF
+              <input type="text" id="historicoGuiaBusca" autocomplete="off" placeholder="GUIA-001 ou NF-2026-001" />
+            </label>
+            <label>Transportadora
+              <input type="text" id="historicoGuiaTransportadora" autocomplete="off" placeholder="Ex.: Transportadora Aurora" />
+            </label>
+            <label>Data inicial
+              <input type="date" id="historicoGuiaDe" />
+            </label>
+            <label>Data final
+              <input type="date" id="historicoGuiaAte" />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Consultar histórico de entregues</button>
+            <button type="reset" class="btn btn-secondary">Limpar</button>
+          </div>
+        </form>
+        <p id="statusHistoricoGuias" role="status"></p>
+        <div id="listaHistoricoGuias" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- TESTES DEMO -->
+    <section id="tab-testes" class="panel" aria-labelledby="tituloTestes">
+      <h2 id="tituloTestes" tabindex="-1">Testes</h2>
+      <div class="card testes-intro">
+        <div class="item-head">
+          <div>
+            <span class="eyebrow">SESSÃO DE TESTES · DEMO LOCAL</span>
+            <h3>Roteiro para novas rodadas</h3>
+          </div>
+          <span class="pill warn">Somente dados fictícios</span>
+        </div>
+        <p>Use esta sessão para registrar e executar novos lançamentos na cópia DEMO. Não utilize produção, Power Apps publicado, SAP, SQL ou dados reais.</p>
+        <p><strong>Sequência recomendada:</strong> Balança → MIGO DEMO → MIRO DEMO → Guias automáticas → entregas por solicitante → Requisições → Movimentações.</p>
+        <div class="detail-box"><strong>Pedidos DEMO para começar:</strong>
+          <ul>
+            <li><code>PED-TESTE-001</code> · NF <code>NF-TESTE-001</code> · peso <strong>15,500</strong> · 4 materiais e 4 solicitantes</li>
+            <li><code>PED-TESTE-002</code> · NF <code>NF-TESTE-002</code> · peso <strong>22,750</strong> · 4 materiais e 4 solicitantes</li>
+            <li><code>PED-TESTE-003</code> · NF <code>NF-TESTE-003</code> · peso <strong>9,250</strong> · 3 materiais e 3 solicitantes</li>
+            <li><code>PED-TESTE-004</code> · NF <code>NF-TESTE-004</code> · peso <strong>18,430</strong> · 3 materiais, incluindo vencidos, e 3 solicitantes</li>
+            <li><code>PED-TESTE-005</code> · NF <code>NF-TESTE-005</code> · peso <strong>11,275</strong> · 4 materiais e 4 solicitantes</li>
+            <li><code>PED-TESTE-006</code> · NF <code>NF-TESTE-006</code> · peso <strong>7,860</strong> · 3 materiais e 3 solicitantes</li>
+          </ul>
+          <span class="muted">Os itens, fotos e solicitantes estão descritos no roteiro HTML abaixo.</span>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="ROTEIRO-TESTES-ALMOXARIFADO.html?verificacao=aba-testes-20261206" target="_blank" rel="noopener">Abrir roteiro HTML</a>
+          <a class="btn btn-secondary" href="ROTEIRO-TESTES-ALMOXARIFADO.html?verificacao=aba-testes-20261206" download>Baixar roteiro</a>
+        </div>
+      </div>
+      <div class="two-col testes-orientacoes">
+        <section class="card">
+          <h3>Como iniciar uma rodada</h3>
+          <ol>
+            <li>Comece em <strong>Balança</strong> e registre várias NFs com materiais diferentes, cada um com sua foto, quantidade e solicitante.</li>
+            <li>Confirme o peso, MIGO e MIRO DEMO; depois abra as Guias geradas e confira código, nome, foto, quantidade, endereço/QR e solicitante.</li>
+            <li>Faça entregas para vários solicitantes, incluindo entrega parcial quando prevista, assinaturas com RE e novo contexto de assinatura.</li>
+            <li>Crie várias <strong>Requisições</strong>, entregue algumas e mantenha outras em aberto para comparar as duas listas.</li>
+          </ol>
+        </section>
+        <section class="card">
+          <h3>Conferência final</h3>
+          <ul>
+            <li>Em <strong>Movimentações</strong>, confira entradas e saídas por código, material, quantidade e origem.</li>
+            <li>Abra os links de origem e confirme que cada um leva à Guia ou Requisição correta.</li>
+            <li>Teste bloqueio de excesso, clique duplicado, retorno pelo botão Voltar e preservação da aba correspondente.</li>
+            <li>Registre IDs, telas, etapa, resultado PASS/FAIL e qualquer pendência no roteiro.</li>
+          </ul>
+        </section>
+      </div>
+      <div class="card testes-visualizacao">
+        <h3>Visualização rápida do roteiro</h3>
+        <iframe title="Roteiro de testes do Almoxarifado DEMO" src="ROTEIRO-TESTES-ALMOXARIFADO.html?verificacao=aba-testes-20261206" loading="lazy"></iframe>
+      </div>
+    </section>
+
+    <!-- REQUISIÇÕES -->
+    <section id="tab-requisicoes" class="panel">
+      <h2>Requisições</h2>
+      <div class="btn-row status-tabs" id="modosRequisicoes" role="tablist" aria-label="Áreas de Requisições">
+          <button type="button" role="tab" class="btn btn-secondary" id="modoReqCadastrar" data-modo-req="cadastro" aria-controls="painelOperacoesReq" aria-selected="true" aria-pressed="true">Cadastrar</button>
+          <button type="button" role="tab" class="btn btn-secondary" id="modoReqAbertas" data-modo-req="abertas" aria-controls="painelOperacoesReq" aria-selected="false" aria-pressed="false">Em aberto</button>
+          <button type="button" role="tab" class="btn btn-secondary" id="modoReqHistorico" data-modo-req="historico" aria-controls="historicoRequisicoesCard" aria-selected="false" aria-pressed="false">Histórico</button>
+      </div>
+      <div class="card req-busca-geral">
+        <label for="buscaGeralReq">Buscar em Requisições</label>
+        <input type="search" id="buscaGeralReq" autocomplete="off" placeholder="Número, código/material ou solicitante — ex.: REQ-030, 10003, papel A4" />
+        <p class="muted">A busca vale para a lista aberta e para o Histórico. Digite parte do número, do material ou do nome do solicitante.</p>
+      </div>
+      <div id="painelConsultaReq" class="card" hidden>
+        <h3>Consulta por número</h3>
+        <form id="formConsultaReq">
+          <label>Número da requisição
+            <input type="text" id="consultaReqNumero" autocomplete="off" />
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Atualizar</button>
+            <button type="reset" class="btn btn-secondary">Limpar</button>
+            <button type="button" class="btn btn-secondary" id="btnNovaReq">Nova requisição</button>
+          </div>
+        </form>
+        <p id="statusConsultaReq" role="status">Informe o número completo da requisição.</p>
+        <div id="resultadoConsultaReq" class="detail-box" hidden></div>
+      </div>
+      <div class="card" id="historicoRequisicoesCard" hidden>
+        <h3>Requisições entregues</h3>
+        <p class="muted">Consulta somente requisições encerradas; entregas parciais e pendentes permanecem em aberto.</p>
+        <form id="formHistoricoReq">
+          <div class="row-2">
+            <label>Número da requisição
+              <input type="text" id="historicoReqBusca" autocomplete="off" placeholder="REQ-001" />
+            </label>
+            <label>Data inicial
+              <input type="date" id="historicoReqDe" />
+            </label>
+            <label>Data final
+              <input type="date" id="historicoReqAte" />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Consultar histórico</button>
+            <button type="reset" class="btn btn-secondary">Limpar</button>
+          </div>
+        </form>
+        <p id="statusHistoricoReq" role="status"></p>
+        <div id="listaHistoricoReq" class="list-stack"></div>
+      </div>
+      <div id="painelOperacoesReq">
+        <div class="card">
+          <label>Operador simulado
+            <select id="operadorReq">
+              <option value="Operador A">Operador A</option>
+              <option value="Operador B">Operador B</option>
+              <option value="consulta">Consulta</option>
+            </select>
+          </label>
+          <form id="formRequisicao" class="req-shell">
+            <div class="req-hero"><div><span class="eyebrow">REQUISIÇÕES DO ALMOXARIFADO</span><h3>Nova Requisição</h3><p class="muted">Informe os dados do solicitante e selecione os materiais. O saldo aparece antes de salvar.</p></div><span class="pill">Rascunho</span></div>
+            <div class="req-section"><h4>Dados gerais</h4><div class="row-2">
+            <label>Solicitante (fictício)
+              <input type="text" id="reqSolicitante" value="Roberto " required>
+            </label>
+            <label>RE / matrícula
+              <input type="text" id="reqRe" value="2001" inputmode="numeric" pattern="\d{4}" maxlength="4" required>
+            </label></div>
+            <label>Setor do solicitante (fictício)
+              <input type="text" id="reqSetor" value="Oficina " required>
+            </label>
+            <label>Transportadora (fictícia)
+              <input type="text" id="reqTransportadora" placeholder="Ex.: Transportadora Aurora">
+            </label>
+            <label>Finalidade / observação
+              <input type="text" id="reqObs" placeholder="Ex.: manutenção ">
+            </label></div>
+            <div class="req-section"><div class="item-head"><div><h4>Materiais solicitados</h4><p class="muted">Busque por código ou nome e confira unidade e saldo disponível.</p></div><button type="button" class="btn btn-secondary btn-sm" id="btnAdicionarItemReq">Adicionar item</button></div>
+            <div id="linhasReq" class="list-stack"></div>
+            <template id="modeloLinhaReq">
+              <fieldset class="item-card linha-req">
+                <legend>Item da requisição</legend>
+                <label>Buscar por código ou nome
+                  <input type="search" data-busca-material-req list="listaMateriaisReq" placeholder="Ex.: 10001 ou luva" autocomplete="off">
+                </label>
+                <label>Material
+                  <select data-material-req required></select>
+                </label>
+                <p class="muted" data-info-material role="status">Selecione um material para ver o saldo disponível.</p>
+                <div class="row-2">
+                  <label>Centro de custo (fictício)
+                    <input type="text" data-centro-custo value="CC-OFICINA" required>
+                  </label>
+                  <label>Quantidade
+                    <input type="number" data-qtd-requisicao min="1" step="1" value="1" required>
+                  </label>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-remover-linha>Remover item</button>
+              </fieldset>
+            </template>
+            </div><div class="req-summary"><strong>Resumo da requisição</strong><span>Ao salvar, o sistema reserva o saldo; a saída somente ocorre depois das assinaturas e da entrega.</span></div><div class="btn-row"><button type="submit" class="btn btn-primary">Salvar requisição</button><button type="reset" class="btn btn-secondary">Limpar</button></div>
+          </form>
+          <aside id="painelReservaMB21" class="card reserva-mb21" aria-labelledby="tituloReservaMB21">
+            <h3 id="tituloReservaMB21">Reserva de material (simulação MB21)</h3>
+            <p class="muted">Acompanhe material, centro, depósito, saldo disponível, unidade e quantidade antes de salvar.</p>
+            <div id="resumoReservaMB21" role="status" aria-live="polite"></div>
+          </aside>
+          <div id="listaRequisicoes" class="list-stack" hidden></div>
+        </div>
+        <dialog id="dialogEntrega" aria-labelledby="tituloEntrega" aria-describedby="resumoEntrega">
+          <form id="formEntrega">
+            <h3 id="tituloEntrega">Registrar entrega</h3>
+            <p id="resumoEntrega"></p>
+            <div id="entregaErro" class="inline-msg err" role="alert"></div>
+            <div id="entregaItens"></div>
+            <label>Observação da movimentação (opcional)
+              <input id="entregaObs" type="text">
+            </label>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Confirmar entrega</button>
+              <button type="button" id="fecharEntrega" class="btn btn-secondary">Voltar</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+      <datalist id="listaMateriaisReq"></datalist>
+    </section>
+
+    <!-- MOVIMENTAÇÕES -->
+    <section id="tab-movimentacoes" class="panel">
+      <h2>Movimentações de Materiais</h2>
+      <div class="card">
+        <div class="filter-row">
+          <label>Filtrar por tipo
+            <select id="filtroMovTipo">
+              <option value="TODOS">Todos</option>
+              <option value="ENTRADA">Entrada (Guia)</option>
+              <option value="SAIDA">Saída (Requisição)</option>
+            </select>
+          </label>
+              <label>Buscar por material, documento ou observação
+            <input type="text" id="filtroMovBusca" placeholder="Ex.: 10001" />
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Data/Hora</th>
+                <th>Tipo</th>
+                <th>Material</th>
+                <th>Qtd</th>
+                <th>Origem</th>
+                <th>Observação</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaMovimentacoes"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- INVENTÁRIO -->
+    <section id="tab-inventario" class="panel">
+      <h2>Inventário Físico (Separado de Movimentações)</h2>
+      <p class="muted">A contagem física apenas sinaliza divergências — não altera automaticamente o saldo do estoque.</p>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Material</th>
+                <th>Saldo Sistema</th>
+                <th>Reservado</th>
+                <th>Disponível</th>
+                <th>Validade</th>
+                <th>Contagem Física</th>
+                <th>Status Divergência</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaInventario"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- BACKUP & RESTAURAÇÃO -->
+    <section id="tab-backup" class="panel">
+      <h2>Backup e Restauração Local (com validação SHA-256)</h2>
+      <div class="two-col">
+        <div class="card">
+          <h3>Exportar Backup (.json)</h3>
+          <p class="muted">Gera um arquivo JSON contendo todo o estado atual do ambiente  + assinatura SHA-256 para comprovação de integridade.</p>
+          <button type="button" class="btn btn-primary" id="btnExportBackup">Baixar Backup JSON</button>
+          <button type="button" class="btn btn-secondary" id="btnExportZip">Baixar pasta DEMO (.zip)</button>
+          <button type="button" class="btn btn-secondary" id="btnSaveLocalSnapshot">Salvar cópia de segurança no navegador</button>
+          <div id="lastBackupInfo" class="detail-box muted" style="margin-top:12px;">Nenhum backup gerado nesta sessão.</div>
+        </div>
+
+        <div class="card">
+          <h3>Restaurar Backup</h3>
+          <p class="muted">Restaura um arquivo <code>.json</code> exportado anteriormente (validando o hash SHA-256) ou volta ao snapshot salvo no navegador.</p>
+          <input type="file" id="fileRestore" accept="application/json,.json" />
+          <div class="btn-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-primary" id="btnRestoreFile">Restaurar Arquivo JSON</button>
+            <button type="button" class="btn btn-secondary" id="btnRestoreSnapshot">Restaurar Último Snapshot</button>
+            <button type="button" class="btn btn-danger" id="btnResetDemo">Restaurar dados iniciais</button>
+          </div>
+          <div id="restoreLog" class="detail-box hidden" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dialogAssinatura" aria-labelledby="tituloAssinatura">
+    <form id="formAssinatura">
+      <h2 id="tituloAssinatura">Registrar assinatura</h2>
+      <p id="contextoAssinatura"></p>
+      <label>Nome fictício de quem assina
+        <input id="nomeAssinatura" maxlength="100" autocomplete="off" required>
+      </label>
+      <label>RE/matrícula fictício de quem assina
+        <input id="reAssinatura" inputmode="numeric" maxlength="10" autocomplete="off" required
+          aria-describedby="regraReAssinatura">
+      </label>
+      <p id="regraReAssinatura" class="muted">Use somente 4 a 10 dígitos, sem espaços ou letras.</p>
+      <p id="instrucaoTraco" class="instrucao-caneta">Use a caneta digital dentro do quadro branco para desenhar sua assinatura.</p>
+      <canvas id="tracoAssinatura" width="640" height="200" aria-label="Área de assinatura" aria-describedby="instrucaoTraco"></canvas>
+      <p id="erroAssinatura" role="alert"></p>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">Salvar assinatura</button>
+        <button type="button" class="btn btn-secondary" id="limparAssinatura">Limpar traço</button>
+        <button type="button" class="btn btn-secondary" id="cancelarAssinatura">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+    <script src="assinaturas-guia.js?v=1.1.70-diego-20261208-r1"></script>
+    <script src="requisicoes.js?v=1.1.70-diego-20261208-r1"></script>
+    <script src="app.js?v=1.1.70-diego-20261208-r1"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+

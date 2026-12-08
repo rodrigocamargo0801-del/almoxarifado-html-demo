@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+  <title id="title">Parafuso inox</title>
+  <desc id="desc">Imagem ilustrativa do parafuso de aço inoxidável do cadastro local.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eef3f6"/><stop offset="1" stop-color="#c9d3da"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f8fbfd"/><stop offset=".45" stop-color="#9caab3"/><stop offset="1" stop-color="#e6edf0"/></linearGradient>
+  </defs>
+  <rect width="640" height="420" rx="28" fill="url(#bg)"/>
+  <ellipse cx="320" cy="330" rx="220" ry="28" fill="#81909a" opacity=".35"/>
+  <g transform="translate(90 70) rotate(-18 230 120)">
+    <path d="M120 125h300c18 0 32 14 32 32s-14 32-32 32H120z" fill="url(#metal)" stroke="#66757f" stroke-width="5"/>
+    <path d="M145 125v64m35-64v64m35-64v64m35-64v64m35-64v64m35-64v64m35-64v64" stroke="#71818b" stroke-width="10" opacity=".8"/>
+    <path d="M100 102h45v110h-45z" fill="url(#metal)" stroke="#66757f" stroke-width="5"/>
+    <circle cx="82" cy="157" r="57" fill="url(#metal)" stroke="#66757f" stroke-width="5"/>
+    <path d="M55 157h54M82 130v54" stroke="#6c7b84" stroke-width="14" stroke-linecap="round"/>
+    <path d="M420 125l58 32-58 32z" fill="#aebbc2" stroke="#66757f" stroke-width="5"/>
+  </g>
+</svg>
