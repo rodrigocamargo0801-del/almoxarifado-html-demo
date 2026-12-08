@@ -811,8 +811,40 @@ function garantirItensDaGuia(guia) {
   return true;
 }
 
+function envioBalancaRegistrado(guia) {
+  return Boolean(guia?.envioBalanca?.enviadaEm || guia?.segundaVia?.enviadaEm);
+}
+
+function dataRecebimentoAlmoxarifado(guia, item) {
+  const dataAlmoxarifado = item?.recebimentoAlmoxarifadoEm;
+  if (dataAlmoxarifado) return dataAlmoxarifado;
+  const data = item?.recebidoEm;
+  if (!data) return null;
+  if (item.recebimentoOrigem === "Almoxarifado") return data;
+  const confirmacaoBalanca = guia?.envioBalanca?.confirmacaoBalanca?.data;
+  if (envioBalancaRegistrado(guia) && data === confirmacaoBalanca) {
+    // Compatibilidade sem apagar dados legados: uma data idêntica à da
+    // Balança só conta como recebimento do Almoxarifado se o snapshot enviado
+    // já registrava essa confirmação do item antes da confirmação na Balança.
+    const itensSnapshot = guia.envioBalanca?.guiaAssinada?.itens || [];
+    const indice = itensDaGuia(guia).indexOf(item);
+    const snapshot = itensSnapshot.find(linha => linha.id === item.id) || itensSnapshot[indice];
+    return snapshot?.recebidoEm || null;
+  }
+  return data;
+}
+
 function itemRecebido(guia, item) {
-  return Boolean(item?.recebidoEm) || guia?.status === "Recebida";
+  // O status agregado legado pode ter sido contaminado pela confirmação da
+  // Balança. Para guias enviadas, só valem as datas próprias do Almoxarifado.
+  return Boolean(dataRecebimentoAlmoxarifado(guia, item)) ||
+    (!envioBalancaRegistrado(guia) && guia?.status === "Recebida");
+}
+
+function dataRecebimentoMateriais(guia) {
+  const datas = itensDaGuia(guia).map(item => dataRecebimentoAlmoxarifado(guia, item)).filter(Boolean).sort();
+  if (datas.length) return datas[datas.length - 1];
+  return envioBalancaRegistrado(guia) ? null : (guia?.recebidaEm || null);
 }
 
 function descreverItensGuia(guia) {
@@ -1405,8 +1437,10 @@ document.getElementById("buscarGuiaBalanca")?.addEventListener("click", () => {
 
 function situacaoGuia(guia) {
   const itens = itensDaGuia(guia);
-  if (guia.status === "Recebida" || (itens.length > 0 && itens.every(item => itemRecebido(guia, item)))) return "Recebida";
-  if (itens.some(item => itemRecebido(guia, item))) return "Recebimento parcial";
+  if ((itens.length > 0 && itens.every(item => itemRecebido(guia, item))) ||
+      (!envioBalancaRegistrado(guia) && guia.status === "Recebida")) return "Recebida no Almoxarifado";
+  if (itens.some(item => itemRecebido(guia, item))) return "Recebimento parcial no Almoxarifado";
+  if (envioBalancaRegistrado(guia)) return "Aguardando recebimento no Almoxarifado";
   return guia.status === "Aguardando recebimento" ? "Aguardando Chegada" : guia.status;
 }
 
@@ -1418,12 +1452,15 @@ async function confirmarRecebimentoItem(guiaId, itemId, botao) {
     const linha = guia && itensDaGuia(guia).find(item => item.id === itemId);
     if (!guia || !linha) return { erro: "Item da Guia não encontrado." };
     if (linha.entregaGuia) return { erro: "Este item já foi entregue." };
-    if (linha.recebidoEm) return { mensagem: "O recebimento deste item já está registrado." };
-    linha.recebidoEm = nowLabel();
+    if (itemRecebido(guia, linha)) return { mensagem: "O recebimento deste item já está registrado." };
+    // Mantém recebidoEm legado intacto (inclusive se tiver vindo da Balança) e
+    // grava a confirmação operacional do Almoxarifado em campo próprio.
+    linha.recebimentoAlmoxarifadoEm = nowLabel();
+    linha.recebimentoOrigem = "Almoxarifado";
     const itens = itensDaGuia(guia);
-    if (itens.every(item => item.recebidoEm || guia.status === "Recebida")) {
+    if (itens.every(item => Boolean(dataRecebimentoAlmoxarifado(guia, item)))) {
       guia.status = "Recebida";
-      guia.recebidaEm = linha.recebidoEm;
+      guia.recebidaEm = dataRecebimentoAlmoxarifado(guia, linha);
     } else {
       guia.status = "Recebimento parcial";
     }
@@ -1462,6 +1499,15 @@ async function confirmarRecebimento(id, botao) {
   const resultado = await alterarEstadoDemo((atual) => {
     const guia = atual.guias.find((g) => g.id === id);
     if (!guia) return { erro: "Guia não encontrada." };
+    if (envioBalancaRegistrado(guia)) {
+      guia.envioBalanca ??= { enviadaEm: guia.segundaVia?.enviadaEm || nowLabel(), historico: [] };
+      if (guia.envioBalanca.confirmacaoBalanca) return { mensagem: "O recebimento desta Guia já foi confirmado pela Balança." };
+      const data = nowLabel();
+      guia.envioBalanca.confirmacaoBalanca = { responsavel: "Balança · usuário fictício", data };
+      guia.envioBalanca.historico ??= [];
+      guia.envioBalanca.historico.push({ evento: "Recebimento confirmado", data, responsavel: "Balança · usuário fictício" });
+      return { mensagem: id + " recebida pela Balança." };
+    }
     if (guia.status === "Recebida") return { mensagem: "O recebimento desta guia já está registrado." };
     guia.status = "Recebida";
     guia.recebidaEm = nowLabel();
@@ -1764,9 +1810,9 @@ function abrirGuia(guide, origin) {
     document.getElementById("tab-guias")?.scrollIntoView({ behavior: "auto", block: "start" });
     document.getElementById(vistaGuias === "entregues" ? "mostrarGuiasEntregues" : "mostrarGuiasAbertas")?.focus();
   });
-  const recebida = situacaoGuia(guide) === "Recebida";
   const situacao = document.createElement("p");
-  situacao.textContent = situacaoGuia(guide) + (recebida && guide.recebidaEm ? " em " + guide.recebidaEm : "");
+  const dataRecebimento = dataRecebimentoMateriais(guide);
+  situacao.textContent = situacaoGuia(guide) + (dataRecebimento ? " em " + dataRecebimento : "");
   const itensSelecionados = todosItens.filter(item => selecionados.has(item.id));
   // A assinatura só é liberada depois que todos os materiais da Guia foram
   // recebidos. O detalhe continua aberto para registrar cada recebimento,
