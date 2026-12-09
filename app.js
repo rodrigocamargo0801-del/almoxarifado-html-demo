@@ -128,70 +128,70 @@ const pedidosBalancaDemo = [
   }
 ,
   {
-    numero: "PED-004", nf: "NF-2026-012", fornecedor: "Fornecedor Pinheiro", transportadora: "Transportadora Rota Pinheiro",
+    numero: "PED-004", nf: "NF-2026-008", fornecedor: "Fornecedor Pinheiro", transportadora: "Transportadora Rota Pinheiro",
     pesoNF: "2,840", itens: [
       { id: "ped004-10001", material: "10001", qtd: 5, solicitante: "Roberto" },
       { id: "ped004-10006", material: "10006", qtd: 4, solicitante: "Marina" }
     ]
   },
   {
-    numero: "PED-005", nf: "NF-2026-013", fornecedor: "Fornecedor Vale", transportadora: "Transportadora Rota Vale",
+    numero: "PED-005", nf: "NF-2026-009", fornecedor: "Fornecedor Vale", transportadora: "Transportadora Rota Vale",
     pesoNF: "6,120", itens: [
       { id: "ped005-10002", material: "10002", qtd: 3, solicitante: "Maria" },
       { id: "ped005-10007", material: "10007", qtd: 1, solicitante: "Ricardo" }
     ]
   },
   {
-    numero: "PED-006", nf: "NF-2026-014", fornecedor: "Fornecedor Aurora", transportadora: "Transportadora Rota Aurora",
+    numero: "PED-006", nf: "NF-2026-010", fornecedor: "Fornecedor Aurora", transportadora: "Transportadora Rota Aurora",
     pesoNF: "11,300", itens: [
       { id: "ped006-10003", material: "10003", qtd: 10, solicitante: "João" },
       { id: "ped006-10010", material: "10010", qtd: 2, solicitante: "Roberto" }
     ]
   },
   {
-    numero: "PED-007", nf: "NF-2026-015", fornecedor: "Fornecedor Horizonte", transportadora: "Transportadora Rota Horizonte",
+    numero: "PED-007", nf: "NF-2026-011", fornecedor: "Fornecedor Horizonte", transportadora: "Transportadora Rota Horizonte",
     pesoNF: "4,670", itens: [
       { id: "ped007-10004", material: "10004", qtd: 6, solicitante: "Marina" },
       { id: "ped007-10005", material: "10005", qtd: 8, solicitante: "Maria" }
     ]
   },
   {
-    numero: "PED-008", nf: "NF-2026-016", fornecedor: "Fornecedor Cedro", transportadora: "Transportadora Rota Cedro",
+    numero: "PED-008", nf: "NF-2026-012", fornecedor: "Fornecedor Cedro", transportadora: "Transportadora Rota Cedro",
     pesoNF: "13,250", itens: [
       { id: "ped008-10008", material: "10008", qtd: 5, solicitante: "Ricardo" },
       { id: "ped008-10009", material: "10009", qtd: 2, solicitante: "João" }
     ]
   },
   {
-    numero: "PED-009", nf: "NF-2026-017", fornecedor: "Fornecedor Pinheiro", transportadora: "Transportadora Rota Pinheiro",
+    numero: "PED-009", nf: "NF-2026-013", fornecedor: "Fornecedor Pinheiro", transportadora: "Transportadora Rota Pinheiro",
     pesoNF: "3,910", itens: [
       { id: "ped009-10011", material: "10011", qtd: 10, solicitante: "Maria" },
       { id: "ped009-10012", material: "10012", qtd: 8, solicitante: "Roberto" }
     ]
   },
   {
-    numero: "PED-010", nf: "NF-2026-018", fornecedor: "Fornecedor Vale", transportadora: "Transportadora Rota Vale",
+    numero: "PED-010", nf: "NF-2026-014", fornecedor: "Fornecedor Vale", transportadora: "Transportadora Rota Vale",
     pesoNF: "17,600", itens: [
       { id: "ped010-10013", material: "10013", qtd: 1, solicitante: "Ricardo" },
       { id: "ped010-10014", material: "10014", qtd: 3, solicitante: "Marina" }
     ]
   },
   {
-    numero: "PED-011", nf: "NF-2026-019", fornecedor: "Fornecedor Aurora", transportadora: "Transportadora Rota Aurora",
+    numero: "PED-011", nf: "NF-2026-015", fornecedor: "Fornecedor Aurora", transportadora: "Transportadora Rota Aurora",
     pesoNF: "5,480", itens: [
       { id: "ped011-10001", material: "10001", qtd: 7, solicitante: "João" },
       { id: "ped011-10002", material: "10002", qtd: 2, solicitante: "Roberto" }
     ]
   },
   {
-    numero: "PED-012", nf: "NF-2026-020", fornecedor: "Fornecedor Horizonte", transportadora: "Transportadora Rota Horizonte",
+    numero: "PED-012", nf: "NF-2026-016", fornecedor: "Fornecedor Horizonte", transportadora: "Transportadora Rota Horizonte",
     pesoNF: "9,730", itens: [
       { id: "ped012-10003", material: "10003", qtd: 6, solicitante: "Maria" },
       { id: "ped012-10006", material: "10006", qtd: 3, solicitante: "Ricardo" }
     ]
   },
   {
-    numero: "PED-013", nf: "NF-2026-021", fornecedor: "Fornecedor Cedro", transportadora: "Transportadora Rota Cedro",
+    numero: "PED-013", nf: "NF-2026-017", fornecedor: "Fornecedor Cedro", transportadora: "Transportadora Rota Cedro",
     pesoNF: "7,110", itens: [
       { id: "ped013-10007", material: "10007", qtd: 2, solicitante: "Marina" },
       { id: "ped013-10010", material: "10010", qtd: 4, solicitante: "João" }
