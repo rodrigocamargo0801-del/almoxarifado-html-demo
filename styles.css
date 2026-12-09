@@ -665,3 +665,18 @@ img { max-width: 100%; height: auto; }
   .produto-vencido { grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 10px; }
   .produto-vencido-imagem { width: 76px; height: 76px; }
 }
+
+.validade-resumo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap:10px; margin:14px 0; }
+.validade-resumo-item { display:grid; gap:3px; padding:12px; border:1px solid var(--border); border-radius:var(--radius); background:#fff; }
+.validade-resumo-item strong { font-size:1.55rem; line-height:1.1; }
+.validade-resumo-item.vencido strong { color:var(--danger); }
+.validade-resumo-item.proximo strong { color:#9a6700; }
+.validade-resumo-item.valido strong { color:var(--ok); }
+.validade-resumo-item.indeterminado strong { color:var(--muted); }
+.validade-dashboard-grupos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:12px; margin:12px 0; }
+.validade-dashboard-grupos > section, .validade-dashboard-grupos > details { min-width:0; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius); background:#fff; }
+.validade-dashboard-grupos h4 { margin:0 0 8px; }
+.validade-dashboard-grupos details summary { cursor:pointer; font-weight:700; }
+.validade-lista { margin:0; padding-left:1.25rem; }
+.validade-lista li { margin:.35rem 0; overflow-wrap:anywhere; }
+.validade-nota { font-size:.9rem; }
