@@ -76,7 +76,7 @@ const pedidosBalancaDemo = [
     ]
   },
   {
-    numero: "PED-TESTE-001", nf: "NF-TESTE-001", fornecedor: "Fornecedor DEMO Norte", transportadora: "Transportadora DEMO Norte",
+    numero: "PED-TESTE-001", nf: "NF-TESTE-001", fornecedor: "Fornecedor Norte", transportadora: "Transportadora Norte",
     pesoNF: "15,500", itens: [
       { id: "pedteste001-fita", material: "10006", qtd: 8, solicitante: "Roberto" },
       { id: "pedteste001-chave", material: "10007", qtd: 2, solicitante: "Maria" },
@@ -85,7 +85,7 @@ const pedidosBalancaDemo = [
     ]
   },
   {
-    numero: "PED-TESTE-002", nf: "NF-TESTE-002", fornecedor: "Fornecedor DEMO Sul", transportadora: "Transportadora DEMO Sul",
+    numero: "PED-TESTE-002", nf: "NF-TESTE-002", fornecedor: "Fornecedor Sul", transportadora: "Transportadora Sul",
     pesoNF: "22,750", itens: [
       { id: "pedteste002-arruela", material: "10011", qtd: 12, solicitante: "João" },
       { id: "pedteste002-porca", material: "10012", qtd: 12, solicitante: "Maria" },
@@ -94,7 +94,7 @@ const pedidosBalancaDemo = [
     ]
   },
   {
-    numero: "PED-TESTE-003", nf: "NF-TESTE-003", fornecedor: "Fornecedor DEMO Centro", transportadora: "Transportadora DEMO Centro",
+    numero: "PED-TESTE-003", nf: "NF-TESTE-003", fornecedor: "Fornecedor Centro", transportadora: "Transportadora Centro",
     pesoNF: "9,250", itens: [
       { id: "pedteste003-luva", material: "10001", qtd: 10, solicitante: "Roberto" },
       { id: "pedteste003-papel", material: "10004", qtd: 5, solicitante: "Marina" },
@@ -102,7 +102,7 @@ const pedidosBalancaDemo = [
     ]
   },
   {
-    numero: "PED-TESTE-004", nf: "NF-TESTE-004", fornecedor: "Fornecedor DEMO Leste", transportadora: "Transportadora DEMO Leste",
+    numero: "PED-TESTE-004", nf: "NF-TESTE-004", fornecedor: "Fornecedor Leste", transportadora: "Transportadora Leste",
     pesoNF: "18,430", itens: [
       { id: "pedteste004-caneta", material: "10005", qtd: 6, solicitante: "Ricardo" },
       { id: "pedteste004-arruela", material: "10011", qtd: 14, solicitante: "Marina" },
@@ -110,7 +110,7 @@ const pedidosBalancaDemo = [
     ]
   },
   {
-    numero: "PED-TESTE-005", nf: "NF-TESTE-005", fornecedor: "Fornecedor DEMO Oeste", transportadora: "Transportadora DEMO Oeste",
+    numero: "PED-TESTE-005", nf: "NF-TESTE-005", fornecedor: "Fornecedor Oeste", transportadora: "Transportadora Oeste",
     pesoNF: "11,275", itens: [
       { id: "pedteste005-capacete", material: "10009", qtd: 2, solicitante: "Roberto" },
       { id: "pedteste005-furadeira", material: "10013", qtd: 1, solicitante: "Maria" },
@@ -119,7 +119,7 @@ const pedidosBalancaDemo = [
     ]
   },
   {
-    numero: "PED-TESTE-006", nf: "NF-TESTE-006", fornecedor: "Fornecedor DEMO Sul", transportadora: "Transportadora Rota Sul",
+    numero: "PED-TESTE-006", nf: "NF-TESTE-006", fornecedor: "Fornecedor Sul", transportadora: "Transportadora Rota Sul",
     pesoNF: "7,860", itens: [
       { id: "pedteste006-luva", material: "10001", qtd: 12, solicitante: "Maria" },
       { id: "pedteste006-oculos", material: "10002", qtd: 4, solicitante: "João" },
@@ -128,18 +128,34 @@ const pedidosBalancaDemo = [
   }
 ];
 
+function garantirViasVinculadas(guia, data = nowLabel()) {
+  if (!guia || guia.segundaVia) return false;
+  guia.segundaVia = {
+    guiaId: guia.id,
+    destinatario: "Almoxarifado · 2ª via operacional",
+    enviadaEm: data,
+    assinaturaAlmoxarifado: null,
+    viasIguais: true,
+    viaBalanca: "1ª via · Balança",
+    viaOperacional: "2ª via · Almoxarifado · conferência e entrega por solicitante",
+    etapa: "aguardando_conferencia_almoxarifado",
+    historico: []
+  };
+  return true;
+}
+
 function createInitialState() {
   const itemParcial = {
     id: "linha-1", material: "10001", centroCusto: "CC-OFICINA",
-    qtdSolicitada: 10, qtdEntregue: 4, qtdCancelada: 0
+    qtdSolicitada: 10, qtdEntregue: 0, qtdCancelada: 0
   };
   return {
-    version: "LOCAL-1.1.54",
+    version: "LOCAL-1.1.78-fluxo",
     createdAt: new Date().toISOString(),
     materiais: [
-      { codigo: "10001", saldo: 50, reservado: 10, contagemFisica: 50, validade: "2027-01-20" },
+      { codigo: "10001", saldo: 30, reservado: 14, contagemFisica: 30, validade: "2027-01-20" },
       { codigo: "10002", saldo: 30, reservado: 4, contagemFisica: 30, validade: "2026-12-20" },
-      { codigo: "10003", saldo: 119, reservado: 0, contagemFisica: 118, validade: "2027-03-15" }
+      { codigo: "10003", saldo: 111, reservado: 1, contagemFisica: 110, validade: "2027-03-15" }
     ].map((material) => ({ ...material, nome: cadastroMateriaisDemo.get(material.codigo).nome })),
     guias: [
       {
@@ -153,20 +169,16 @@ function createInitialState() {
         pesoBalanca: "12,555",
         migoOk: true,
         miroOk: true,
-        status: "Recebida",
-        criadoEm: "2026-12-02 08:10", entregaGuiaEm: "2026-12-02 08:20",
-        itens: [{ id: "guia001-luva", material: "10001", qtd: 20, solicitante: "Roberto",
-          entregaGuia: "2026-12-02 08:20", assinaturas: {
-            almoxarife: { nome: "Almoxarife", re: "1001", data: "2026-12-02 08:15", imagem: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" },
-            solicitante: { nome: "Roberto", re: "2001", data: "2026-12-02 08:16", imagem: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" }
-          } }]
+        status: "Aguardando Chegada",
+        criadoEm: "2026-12-02 08:10",
+        itens: [{ id: "guia001-luva", material: "10001", qtd: 20, solicitante: "Roberto", assinaturas: {} }]
       },
       {
         id: "GUIA-002", nf: "NF-2026-002", fornecedor: "Fornecedor Aurora",
         material: "10003", qtd: 8, pesoNF: "2,400", pesoBalanca: "2,400",
         solicitante: "Maria",
          migoOk: true, miroOk: true, status: "Aguardando Chegada", criadoEm: "2026-12-02 10:00",
-         itens: [{ id: "linha-1", material: "10003", qtd: 8, solicitante: "Maria", recebidoEm: null, assinaturas: {}, entregaGuia: null }]
+         itens: [{ id: "linha-1", material: "10003", qtd: 8, solicitante: "Maria", assinaturas: {} }]
       },
       {
         id: "GUIA-003", nf: "NF-2026-003", fornecedor: "Fornecedor Horizonte",
@@ -194,14 +206,10 @@ function createInitialState() {
         solicitante: "Roberto", re: "2001", criador: "Operador A", centroCusto: "CC-OFICINA",
         setor: "Oficina",
         versao: 1, revisao: 1, itens: [itemParcial],
-        assinaturas: papeisRequisicao.map(([papel], indice) => ({
-          papel, operador: "Operador A", revisao: 1, data: "2026-12-02 09:1" + indice,
-          itens: [{ material: itemParcial.material, centroCusto: itemParcial.centroCusto, quantidade: 10 }]
-        })),
-        entregas: [{ id: "REQ-001-ENT-1", operador: "Operador A", data: "2026-12-02 09:12",
-          revisao: 1, conferirEm: "03/12/2026", itens: [{ id: "linha-1", material: itemParcial.material, quantidade: 4 }] }],
+        assinaturas: [],
+        entregas: [],
         historico: [],
-        obs: "Retirada parcial de teste",
+        obs: "Requisição fictícia em aberto",
         criadoEm: "2026-12-02 09:00"
       },
       {
@@ -219,48 +227,12 @@ function createInitialState() {
       {
         id: "REQ-003", solicitante: "Maria", re: "2003", criador: "Operador A",
         setor: "Manutenção", revisao: 1, versao: 1,
-        itens: [{ id: "linha-1", material: "10003", centroCusto: "CC-MANUT", qtdSolicitada: 1, qtdEntregue: 1, qtdCancelada: 0 }],
-        assinaturas: papeisRequisicao.map(([papel], indice) => ({ papel, operador: "Operador A", revisao: 1,
-          data: "2026-12-02 10:0" + indice, itens: [{ material: "10003", centroCusto: "CC-MANUT", quantidade: 1 }] })),
-        entregas: [{ id: "REQ-003-ENT-1", operador: "Operador A", data: "2026-12-02 10:04", revisao: 1,
-          conferirEm: "03/12/2026", itens: [{ id: "linha-1", material: "10003", quantidade: 1 }] }],
-        historico: [{ tipo: "Entrega confirmada", operador: "Operador A", data: "2026-12-02 10:04", revisao: 1 }],
-        obs: "Entrega concluída de teste", criadoEm: "2026-12-02 10:00"
+        itens: [{ id: "linha-1", material: "10003", centroCusto: "CC-MANUT", qtdSolicitada: 1, qtdEntregue: 0, qtdCancelada: 0 }],
+        assinaturas: [], entregas: [], historico: [],
+        obs: "Requisição fictícia em aberto", criadoEm: "2026-12-02 10:00"
       }
     ],
-    movimentacoes: [
-      {
-        id: "MOV-003", dataHora: "2026-12-02 10:00", tipo: "ENTRADA",
-        material: "10003", qtd: 8, origem: "GUIA-002", itemId: "linha-1",
-        nf: "NF-2026-002", obs: "Cadastro da NF na Balança"
-      },
-      {
-        id: "MOV-001",
-        dataHora: "2026-12-02 08:10",
-        tipo: "ENTRADA",
-        material: "10001",
-        qtd: 20,
-        origem: "GUIA-001",
-        nf: "NF-2026-001",
-        obs: "Entrada vinculada à Guia"
-      },
-      {
-        id: "MOV-002",
-        dataHora: "2026-12-02 09:12",
-        tipo: "SAIDA",
-        material: "10001",
-        qtd: 4,
-        origem: "REQ-001",
-        responsavel: "Roberto",
-        entregaId: "REQ-001-ENT-1", itemId: "linha-1", centroCusto: "CC-OFICINA",
-        obs: "Entrega parcial inicial"
-      },
-      {
-        id: "MOV-004", dataHora: "2026-12-02 10:04", tipo: "SAIDA", material: "10003", qtd: 1,
-        origem: "REQ-003", responsavel: "Maria", entregaId: "REQ-003-ENT-1",
-        itemId: "linha-1", centroCusto: "CC-MANUT", obs: "Entrega concluída"
-      }
-    ]
+    movimentacoes: []
   };
 }
 
@@ -285,11 +257,11 @@ function loadState() {
       corrigido = corrigido || transportadorasAtualizadas;
       for (const guia of salvo.guias || []) corrigido = garantirItensDaGuia(guia) || corrigido;
       if (corrigido) localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo));
-      const assinaturasSimuladas = garantirMassaCinquenta(salvo) || adicionarSimulacoesAssinatura(salvo);
+      const guiasAmpliadas = garantirCinquentaGuias(salvo);
+      const assinaturasSimuladas = adicionarSimulacoesAssinatura(salvo);
       const materiaisAmpliados = ampliarMassaComMateriais(salvo);
       const registrosAlinhados = alinharRegistrosAoCatalogo(salvo);
-      const cenarioAssinaturas = garantirCenarioAssinaturasDemo(salvo);
-      if (assinaturasSimuladas || materiaisAmpliados || registrosAlinhados || cenarioAssinaturas || salvo.version !== "LOCAL-1.1.65") { salvo.version = "LOCAL-1.1.65"; localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo)); }
+      if (guiasAmpliadas || assinaturasSimuladas || materiaisAmpliados || registrosAlinhados || salvo.version !== "LOCAL-1.1.78-fluxo") { salvo.version = "LOCAL-1.1.78-fluxo"; localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo)); }
       return salvo;
     }
   } catch (e) {
@@ -299,14 +271,21 @@ function loadState() {
       try { localStorage.removeItem(STORAGE_KEY); } catch (erroDeLimpeza) {}
     }
   }
+  const inicial = criarMassaInicialCompleta();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(inicial)); } catch (erroDePersistenciaInicial) {}
+  return inicial;
+}
+
+// Compartilhado pelo primeiro carregamento e pelo botão de reset para que a
+// massa inicial não mude de tamanho depois do primeiro reload.
+function criarMassaInicialCompleta() {
   const inicial = createInitialState();
-  garantirMassaCinquenta(inicial);
+  inicial.guias.forEach((guia) => garantirViasVinculadas(guia, guia.criadoEm || nowLabel()));
+  garantirCinquentaGuias(inicial);
   ampliarMassaComMateriais(inicial);
   alinharRegistrosAoCatalogo(inicial);
-  garantirCenarioAssinaturasDemo(inicial);
   adicionarSimulacoesAssinatura(inicial);
   preencherTransportadorasExistentes(inicial);
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(inicial)); } catch (erroDePersistenciaInicial) {}
   return inicial;
 }
 
@@ -337,33 +316,6 @@ function assinaturaSimuladaDataUrl(seed = "assinatura") {
   const deslocamento = 52 + variacao;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="120" viewBox="0 0 420 120"><rect width="420" height="120" fill="white"/><path d="M18 ${deslocamento} C 55 20, 75 98, 112 ${deslocamento - 12} S 172 28, 205 ${deslocamento} S 270 92, 300 ${deslocamento - 10} S 350 35, 402 ${deslocamento}" fill="none" stroke="#14213d" stroke-width="5" stroke-linecap="round"/><path d="M36 94 C 132 82, 258 104, 386 86" fill="none" stroke="#b10f2e" stroke-width="2" stroke-linecap="round"/></svg>`;
   return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-}
-
-function garantirCenarioAssinaturasDemo(atual) {
-  const id = "GUIA-TESTE-ASSINATURAS";
-  if ((atual.guias || []).some((guia) => guia.id === id)) return false;
-  const data = "2026-12-06 09:30";
-  atual.guias.push({
-    id,
-    nf: "NF-TESTE-ASS-001",
-    fornecedor: "Fornecedor DEMO Assinaturas",
-    solicitante: "Roberto",
-    migoOk: true,
-    miroOk: true,
-    status: "Recebida",
-    recebidaEm: data,
-    criadoEm: data,
-    itens: [
-      { id: "guia-teste-ass-roberto", material: "10006", qtd: 1, solicitante: "Roberto", setor: "Oficina" },
-      { id: "guia-teste-ass-maria", material: "10007", qtd: 1, solicitante: "Maria", setor: "Manutenção" }
-    ]
-  });
-  atual.movimentacoes ??= [];
-  atual.movimentacoes.push(
-    { id: "MOV-TESTE-ASS-001", dataHora: data, tipo: "ENTRADA", material: "10006", qtd: 1, origem: id, nf: "NF-TESTE-ASS-001", itemId: "guia-teste-ass-roberto", obs: "Entrada DEMO para teste de assinaturas" },
-    { id: "MOV-TESTE-ASS-002", dataHora: data, tipo: "ENTRADA", material: "10007", qtd: 1, origem: id, nf: "NF-TESTE-ASS-001", itemId: "guia-teste-ass-maria", obs: "Entrada DEMO para teste de assinaturas" }
-  );
-  return true;
 }
 
 function adicionarSimulacoesAssinatura(atual) {
@@ -496,48 +448,27 @@ function alinharRegistrosAoCatalogo(atual) {
   return mudou;
 }
 
-function garantirMassaCinquenta(atual) {
+function garantirCinquentaGuias(atual) {
   const solicitantes = [["Roberto", "2001", "Oficina", "CC-OFICINA"], ["Maria", "2002", "Manutenção", "CC-MANUT"], ["João", "2003", "Elétrica", "CC-ELETRICA"], ["Marina", "2004", "Obras", "CC-OBRAS"], ["Almoxarifado", "1001", "Almoxarifado", "CC-ALMOX"]];
   const materiais = ["10001", "10002", "10003", "10004", "10005", "10006", "10007", "10008", "10009", "10010", "10011", "10012", "10013", "10014"];
   const fornecedores = ["Fornecedor Aurora", "Fornecedor Horizonte", "Fornecedor Cedro", "Fornecedor Pinheiro", "Fornecedor Vale"];
   const agora = "2026-12-05 09:00";
   let mudou = false;
-  const concluida = (guia) => itensDaGuia(guia).every((item) => Boolean(item.entregaGuia || guia.entregaGuia));
   for (let indice = atual.guias.length + 1; atual.guias.length < 50; indice++) {
     const numero = String(indice).padStart(3, "0");
-    const entregue = atual.guias.filter(concluida).length < 25;
     const pessoa = solicitantes[(indice - 1) % solicitantes.length];
     const material = materiais[(indice - 1) % materiais.length];
     const material2 = indice % 3 === 0 ? materiais[indice % materiais.length] : null;
     const fornecedor = fornecedores[(indice - 1) % fornecedores.length];
     const itens = [{ id: `guia-${numero}-1`, material, qtd: (indice % 7) + 1, solicitante: pessoa[0], setor: pessoa[2] }];
     if (material2 && material2 !== material) itens.push({ id: `guia-${numero}-2`, material: material2, qtd: (indice % 4) + 1, solicitante: solicitantes[indice % solicitantes.length][0], setor: solicitantes[indice % solicitantes.length][2] });
-    if (entregue) itens.forEach((item) => { item.entregaGuia = agora; item.assinaturas = { almoxarife: { nome: "Almoxarife", re: "1001", data: agora }, solicitante: { nome: item.solicitante, re: pessoa[1], data: agora } }; });
     const peso = `${(indice % 9) + 1},${String(indice * 137 % 1000).padStart(3, "0")}`;
-    const guia = { id: `GUIA-${numero}`, nf: `NF-2026-${String(indice + 10).padStart(3, "0")}`, fornecedor, transportadora: transportadoraDoFornecedor(fornecedor), solicitante: pessoa[0], pesoNF: peso, pesoBalanca: peso, migoOk: true, miroOk: true, status: entregue ? "Recebida" : "Aguardando Chegada", criadoEm: agora, itens };
-    if (entregue) guia.entregaGuiaEm = agora;
+    const guia = { id: `GUIA-${numero}`, nf: `NF-2026-${String(indice + 10).padStart(3, "0")}`, fornecedor, transportadora: transportadoraDoFornecedor(fornecedor), solicitante: pessoa[0], pesoNF: peso, pesoBalanca: peso, migoOk: true, miroOk: true, status: "Aguardando Chegada", criadoEm: agora, itens };
+    garantirViasVinculadas(guia, agora);
     atual.guias.push(guia);
-    if (entregue) itens.forEach((item) => atual.movimentacoes.push({ id: `MOV-${String(atual.movimentacoes.length + 1).padStart(3, "0")}`, dataHora: agora, tipo: "ENTRADA", material: item.material, qtd: item.qtd, origem: guia.id, nf: guia.nf, itemId: item.id, obs: "Entrada da Guia" }));
     mudou = true;
   }
-  for (let indice = atual.requisicoes.length + 1; atual.requisicoes.length < 50; indice++) {
-    const numero = String(indice).padStart(3, "0");
-    const entregue = atual.requisicoes.filter((req) => !reqEmAberto(requisicaoComItens(req))).length < 25;
-    const pessoa = solicitantes[(indice - 1) % solicitantes.length];
-    const material = materiais[(indice - 1) % materiais.length];
-    const qtd = (indice % 5) + 1;
-    const item = { id: `req-${numero}-1`, material, centroCusto: pessoa[3], qtdSolicitada: qtd, qtdEntregue: entregue ? qtd : 0, qtdCancelada: 0 };
-    const req = { id: `REQ-${numero}`, solicitante: pessoa[0], re: pessoa[1], criador: "Operador A", centroCusto: pessoa[3], setor: pessoa[2], transportadora: transportadoraDoFornecedor(`Fornecedor DEMO ${pessoa[2]}`), revisao: 1, versao: 1, itens: [item], obs: `Cadastro de teste ${numero}: ${cadastroMateriaisDemo.get(material)?.nome || material}`, criadoEm: agora, assinaturas: [], entregas: [], historico: [] };
-    if (entregue) {
-      req.assinaturas = papeisRequisicao.map(([papel]) => ({ papel, operador: "Operador A", revisao: 1, data: agora, itens: [{ material, centroCusto: pessoa[3], quantidade: qtd }] }));
-      req.entregas = [{ id: `${req.id}-ENT-1`, operador: "Operador A", data: agora, revisao: 1, conferirEm: "05/12/2026", itens: [{ id: item.id, material, quantidade: qtd }] }];
-      req.historico = [{ tipo: "Entrega confirmada", operador: "Operador A", data: agora, revisao: 1 }];
-      atual.movimentacoes.push({ id: `MOV-${String(atual.movimentacoes.length + 1).padStart(3, "0")}`, dataHora: agora, tipo: "SAIDA", material, qtd, origem: req.id, responsavel: pessoa[0], entregaId: req.entregas[0].id, itemId: item.id, centroCusto: pessoa[3], obs: "Saída da Requisição" });
-    }
-    atual.requisicoes.push(req);
-    mudou = true;
-  }
-  atual.version = "LOCAL-1.1.64";
+  atual.version = "LOCAL-1.1.78-fluxo";
   return mudou;
 }
 
@@ -568,7 +499,14 @@ async function alterarEstadoDemo(transformar) {
   } catch {
     return { erro: "Não foi possível salvar no navegador. Os dados anteriores foram preservados." };
   }
-  renderAll();
+  // A mutação já foi persistida acima. Uma falha de renderização não deve
+  // rejeitar a Promise nem deixar modais de assinatura aparentando não salvar.
+  // O próximo render completo (por exemplo, após recarga) reconstruirá a tela.
+  try {
+    renderAll();
+  } catch (erroRender) {
+    console.error("Estado salvo; falha ao atualizar a interface.", erroRender);
+  }
   return resultado;
 }
 
@@ -583,19 +521,13 @@ function assinaturaValidaParaEnvio(registro) {
     (window.assinaturaTemDesenho ? window.assinaturaTemDesenho(registro) : Boolean(registro.imagem)));
 }
 
-// Transfere uma cópia imutável da própria Guia somente quando o recebimento
-// está completo e cada linha já tem a assinatura de conferência do Almoxarife.
-// O ID original é a chave idempotente; nenhum movimento de estoque é criado.
+// Arquiva a 1ª via somente depois da conferência e das assinaturas do
+// Almoxarifado. A chave da Guia evita novo envio ou novo movimento de estoque.
 function registrarEnvioGuiaAssinadaBalanca(guia) {
-  if (!guia || guia.envioBalanca) return false;
+  if (!guia || guia.envioBalanca?.guiaAssinada) return false;
   const itens = itensDaGuia(guia);
   if (!itens.length || !itens.every(item => itemRecebido(guia, item))) return false;
-  const assinaturas = itens.map(item => {
-    const pessoa = item.solicitante || "Não informado";
-    const direta = item.assinaturas?.almoxarife;
-    const porSolicitante = window.assinaturaDoAlmoxarife?.(guia, pessoa);
-    return direta || porSolicitante || null;
-  });
+  const assinaturas = itens.map(item => item.assinaturas?.almoxarifeConferencia);
   if (!assinaturas.every(assinaturaValidaParaEnvio)) return false;
   const enviadaEm = nowLabel();
   const guiaAssinada = structuredClone(guia);
@@ -604,10 +536,43 @@ function registrarEnvioGuiaAssinadaBalanca(guia) {
     guiaId: guia.id,
     enviadaEm,
     guiaAssinada,
-    confirmacaoBalanca: null,
-    historico: [{ evento: "Guia assinada enviada à Balança", responsavel: "Almoxarifado", data: enviadaEm }]
+    historico: [{ evento: "Conferência assinada arquivada na 1ª via da Balança", responsavel: "Almoxarifado", data: enviadaEm }]
   };
+  if (guia.segundaVia) guia.segundaVia.etapa = "conferencia_finalizada_entrega_pendente";
   return true;
+}
+
+async function finalizarConferenciaGuia(guiaId, botao) {
+  if (botao) botao.disabled = true;
+  const resultado = await alterarEstadoDemo(atual => {
+    const guia = atual.guias.find(item => item.id === guiaId);
+    if (!guia) return { erro: "Guia não encontrada." };
+    if (guia.envioBalanca?.guiaAssinada) return { mensagem: "A conferência já foi arquivada na Balança; nenhum novo movimento foi lançado." };
+    garantirItensDaGuia(guia);
+    const itens = itensDaGuia(guia);
+    if (!itens.length || !itens.every(item => itemRecebido(guia, item))) return { erro: "Confirme o recebimento de cada material antes de finalizar a conferência." };
+    if (!itens.every(item => assinaturaValidaParaEnvio(item.assinaturas?.almoxarifeConferencia))) return { erro: "Assine digitalmente a conferência de cada material antes de finalizar." };
+    const data = nowLabel();
+    guia.conferenciaAlmoxarifado ??= {};
+    guia.conferenciaAlmoxarifado.finalizadaEm = data;
+    guia.conferenciaAlmoxarifado.responsavel = "Almoxarifado";
+    guia.segundaVia ??= { guiaId: guia.id, enviadaEm: guia.criadoEm || data, viaBalanca: "1ª via · Balança", viaOperacional: "2ª via · Almoxarifado" };
+    guia.segundaVia.etapa = "conferencia_finalizada_entrega_pendente";
+    guia.segundaVia.historico ??= [];
+    guia.segundaVia.historico.push({ evento: "Conferência finalizada; via assinada enviada ao arquivo da Balança", responsavel: "Almoxarifado", data });
+    for (const item of itens.filter(linha => /almoxarifado/i.test(linha.solicitante || ""))) {
+      item.almoxarifadoFinalizadoEm ??= data;
+      item.almoxarifadoFinalizado = true;
+    }
+    guia.status = "Conferência finalizada";
+    if (!registrarEnvioGuiaAssinadaBalanca(guia)) return { erro: "Não foi possível arquivar a via assinada." };
+    return { mensagem: `Conferência finalizada. A via assinada da ${guia.id} está no arquivo da Balança.` };
+  });
+  if (botao) botao.disabled = false;
+  const guia = state.guias.find(item => item.id === guiaId);
+  if (guia) consultarOrigemGuia(guia);
+  showAlert(resultado.erro || resultado.mensagem, resultado.erro ? "err" : "ok");
+  return resultado;
 }
 
 function showAlert(msg, type = "info") {
@@ -674,7 +639,6 @@ function renderAll() {
   renderMaterialSelects();
   renderGuias();
   renderHistoricoGuias();
-  renderSegundasVias();
   renderBalancaGuiasAssinadas();
   renderRequisicoes();
   renderRequisitionLookup();
@@ -728,12 +692,7 @@ const dadosPesagem = document.getElementById("dadosPesagem");
 const pesoNFInput = document.getElementById("pesoNF");
 const pesoBalancaInput = document.getElementById("pesoBalanca");
 const gerarGuiaButton = document.getElementById("gerarGuia");
-const segundaViaBalanca = document.getElementById("segundaViaBalanca");
-const segundaViaBalancaStatus = document.getElementById("segundaViaBalancaStatus");
-const destinatarioSegundaVia = document.getElementById("destinatarioSegundaVia");
-const enviarSegundaVia = document.getElementById("enviarSegundaVia");
 let pedidoAberto = null;
-let guiaSegundaViaAberta = "";
 
 function limparPedido(mensagem = "") {
   pedidoAberto = null;
@@ -742,19 +701,8 @@ function limparPedido(mensagem = "") {
   dadosPesagem.hidden = true;
   gerarGuiaButton.disabled = true;
   document.getElementById("btnAbrirGuiaGerada").hidden = true;
-  segundaViaBalanca.hidden = true;
-  guiaSegundaViaAberta = "";
-  destinatarioSegundaVia.value = "";
-  enviarSegundaVia.disabled = true;
   pedidoFeedback.textContent = mensagem;
   pedidoFeedback.className = mensagem ? "inline-msg err" : "inline-msg";
-}
-
-function renderSegundaViaBalanca(guia) {
-  guiaSegundaViaAberta = guia?.id || "";
-  // A segunda via deixou de ser encaminhada pela Balança. Ela é criada na
-  // própria Guia aberta, onde o Almoxarifado controla a assinatura.
-  segundaViaBalanca.hidden = true;
 }
 
 function renderPedido(pedido) {
@@ -812,7 +760,7 @@ function garantirItensDaGuia(guia) {
 }
 
 function envioBalancaRegistrado(guia) {
-  return Boolean(guia?.envioBalanca?.enviadaEm || guia?.segundaVia?.enviadaEm);
+  return Boolean(guia?.envioBalanca?.enviadaEm && guia?.envioBalanca?.guiaAssinada);
 }
 
 function dataRecebimentoAlmoxarifado(guia, item) {
@@ -892,20 +840,8 @@ function salvarNotaNaBalanca(atual, cadastro) {
     entrada.itemId = linha.id;
   }
   if (!existente) atual.guias.unshift(guia);
-  // A Balança gera automaticamente duas vias idênticas: a via operacional
-  // permanece no Almoxarifado e a via de retorno será assinada e devolvida à
-  // Balança. Não há um segundo encaminhamento manual nem nova entrada.
-  if (!guia.segundaVia) {
-    guia.segundaVia = {
-      destinatario: "Balança · via de retorno",
-      enviadaEm: dataHora,
-      assinaturaAlmoxarifado: null,
-      viasIguais: true,
-      viaOperacional: "Almoxarifado · entrega aos solicitantes",
-      historico: [{ evento: "Segunda via gerada", responsavel: "Balança", data: dataHora }]
-    };
-  }
-      atual.version = "LOCAL-1.1.54";
+  // A 1ª via fica com a Balança; a 2ª via vinculada segue para o Almoxarifado.
+  garantirViasVinculadas(guia, dataHora);
   return { id: guia.id, existente: Boolean(existente) };
 }
 
@@ -959,7 +895,6 @@ formBalanca.addEventListener("submit", async (event) => {
     "Guia " + resultado.id + " gerada em Aguardando Chegada. Itens selecionados cadastrados e estoque atualizado.", "ok");
   acessoGuia.dataset.guia = resultado.id;
   acessoGuia.hidden = false;
-  renderSegundaViaBalanca(state.guias.find((guia) => guia.id === resultado.id));
 });
 
 formBalanca.addEventListener("input", () => {
@@ -969,35 +904,6 @@ formBalanca.addEventListener("input", () => {
 acessoGuia.addEventListener("click", () => {
   const guia = state.guias.find((g) => g.id === acessoGuia.dataset.guia);
   if (guia) consultarOrigemGuia(guia);
-});
-
-destinatarioSegundaVia.addEventListener("input", () => {
-  const guia = state.guias.find((item) => item.id === guiaSegundaViaAberta);
-  enviarSegundaVia.disabled = !destinatarioSegundaVia.value.trim() || Boolean(guia?.segundaVia?.enviadaEm);
-});
-
-enviarSegundaVia.addEventListener("click", async () => {
-  const destinatario = destinatarioSegundaVia.value.trim();
-  if (!guiaSegundaViaAberta || !destinatario) return;
-  enviarSegundaVia.disabled = true;
-  const resultado = await alterarEstadoDemo((atual) => {
-    const guia = atual.guias.find((item) => item.id === guiaSegundaViaAberta);
-    if (!guia) return { erro: "Guia não encontrada para a segunda via." };
-    if (guia.segundaVia?.enviadaEm) return { erro: "A segunda via desta Guia já foi enviada." };
-    const enviadaEm = nowLabel();
-    guia.segundaVia = {
-      destinatario,
-      enviadaEm,
-      assinaturaAlmoxarifado: null,
-      viasIguais: true,
-      viaOperacional: "Almoxarifado · entrega aos solicitantes",
-      historico: [{ evento: "Segunda via enviada", responsavel: "Almoxarifado", data: enviadaEm }]
-    };
-    return {};
-  });
-  if (resultado.erro) { showAlert(resultado.erro, "err"); renderSegundaViaBalanca(state.guias.find((item) => item.id === guiaSegundaViaAberta)); return; }
-  renderSegundaViaBalanca(state.guias.find((item) => item.id === guiaSegundaViaAberta));
-  showAlert("Segunda via enviada para recebimento e assinatura na Guia.", "ok");
 });
 
 const guideForm = document.getElementById("formConsultaGuia");
@@ -1032,7 +938,11 @@ function dataDentroDoFiltro(dataTexto, de, ate) {
 
 function guiaConcluida(guia) {
   const itens = itensDaGuia(guia);
-  return itens.length > 0 && itens.every((item) => Boolean(item.entregaGuia || guia.entregaGuia));
+  return itens.length > 0 && itens.every(item => itemEntregaConcluida(item) || (itens.length === 1 && Boolean(guia.entregaGuia)));
+}
+
+function itemEntregaConcluida(item) {
+  return Boolean(item?.entregaGuia || item?.almoxarifadoFinalizadoEm);
 }
 
 function movimentosDaGuia(guia) {
@@ -1069,12 +979,9 @@ function renderHistoricoGuias() {
     const assinaturas = Object.entries(assinaturasDaGuia(guia)).map(([papel, assinatura]) =>
       `${papel}: ${assinatura.nome || assinatura.operador || "assinado"} (RE ${assinatura.re || "não informado"})`).join("; ") || "Assinaturas registradas na linha concluída";
     const movimentos = movimentosDaGuia(guia).map((mov) => `${mov.id} · ${mov.tipo} · ${mov.material} × ${mov.qtd}`).join("; ") || "Nenhuma movimentação vinculada";
-    const segundaViaHistorico = guia.segundaVia?.enviadaEm
-      ? `2ª via: enviada à Balança em ${guia.segundaVia.enviadaEm}` +
-        (guia.segundaVia.assinaturaAlmoxarifado
-          ? `; recebida/assinada por ${guia.segundaVia.assinaturaAlmoxarifado.nome || "Almoxarifado"}, RE ${guia.segundaVia.assinaturaAlmoxarifado.re || "não informado"}, em ${guia.segundaVia.assinaturaAlmoxarifado.data || "data não informada"}`
-          : "; aguardando assinatura do Almoxarifado")
-      : "2ª via ainda não registrada";
+    const segundaViaHistorico = guia.envioBalanca?.guiaAssinada
+      ? `2ª via assinada pelo Almoxarifado e arquivada na Balança em ${guia.envioBalanca.enviadaEm}`
+      : guia.segundaVia?.enviadaEm ? "2ª via vinculada; conferência do Almoxarifado pendente" : "2ª via ainda não registrada";
     return `<article class="item-card"><div class="item-head"><strong>${htmlText(guia.id)}</strong><span class="pill ok">Entregue</span></div>` +
       `<p>Número/NF: ${htmlText(guia.id)} · ${htmlText(guia.nf)} · Transportadora: ${htmlText(transportadoraDaGuia(guia) || "Não informada")} · Data: ${htmlText(guia.entregaGuiaEm || guia.recebidaEm || guia.criadoEm)}</p>` +
       `<p>Itens: ${htmlText(itens)}</p><p>Assinaturas: ${htmlText(assinaturas)}</p><p>Movimentações: ${htmlText(movimentos)}</p>` +
@@ -1087,139 +994,37 @@ function renderHistoricoGuias() {
   }));
 }
 
-function renderSegundasVias() {
-  const busca = document.getElementById("consultaSegundaViaBusca")?.value.trim().toLowerCase() || "";
-  const transportadora = document.getElementById("consultaSegundaViaTransportadora")?.value.trim().toLowerCase() || "";
-  const vias = state.guias.filter((guia) => guia.envioBalanca || guia.segundaVia?.viasIguais || guia.segundaVia?.enviadaEm)
-    .filter((guia) => (!busca || [guia.id, guia.nf].join(" ").toLowerCase().includes(busca)) &&
-      (!transportadora || transportadoraDaGuia(guia).toLowerCase().includes(transportadora)));
-  const status = document.getElementById("statusConsultaSegundasVias");
-  const lista = document.getElementById("listaSegundasVias");
-  if (!status || !lista) return;
-  status.textContent = vias.length ? `${vias.length} segunda(s) via(s) encontrada(s).` : "Nenhuma segunda via encontrada.";
-  lista.replaceChildren();
-  for (const guia of vias) {
-    const card = document.createElement("article");
-    card.className = "item-card";
-    const envio = guia.envioBalanca;
-    const statusVia = envio?.confirmacaoBalanca
-      ? `Recebida pela Balança em ${envio.confirmacaoBalanca.data}`
-      : envio ? "Guia assinada recebida · aguardando confirmação da Balança"
-      : guia.segundaVia?.assinaturaAlmoxarifado
-      ? "Assinada pelo Almoxarifado"
-      : "Aguardando assinatura do Almoxarifado";
-    const assinatura = guia.segundaVia?.assinaturaAlmoxarifado;
-    const historicoVia = envio
-      ? `Guia assinada enviada à Balança em ${envio.enviadaEm}` +
-        (envio.confirmacaoBalanca ? ` · recebida em ${envio.confirmacaoBalanca.data}` : " · aguardando confirmação")
-      : `Enviada à Balança em ${guia.segundaVia?.enviadaEm || "data não informada"}` +
-      (assinatura
-        ? ` · Recebida/assinada por ${assinatura.nome || "Almoxarifado"} · RE ${assinatura.re || "não informado"} · ${assinatura.data || "data não informada"}`
-        : " · Aguardando assinatura do Almoxarifado");
-    card.innerHTML = `<div class="item-head"><strong>${htmlText(guia.id)} · ${htmlText(guia.nf)}</strong><span class="pill ${envio?.confirmacaoBalanca ? "ok" : "warn"}">${envio ? "Guia assinada · Balança" : "2ª via · Balança"}</span></div>` +
-      `<p>Transportadora: ${htmlText(transportadoraDaGuia(guia) || "Não informada")} · ${htmlText(statusVia)}</p>` +
-      `<p class="guia-segunda-via-lista-status"><strong>Histórico:</strong> ${htmlText(historicoVia)}</p>` +
-      `<p>Enviada em: ${htmlText(envio?.enviadaEm || guia.segundaVia?.enviadaEm || "—")} · Histórico: ${htmlText((envio?.historico || guia.segundaVia?.historico || []).map(item => `${item.evento} — ${item.responsavel} — ${item.data}`).join("; ") || "Sem eventos")}</p>` +
-      `<p class="muted">${envio ? "Cópia da mesma Guia assinada, sem novo lançamento de estoque." : "Duas vias iguais, sem nova entrada, estoque ou saída."}</p>`;
-    const abrir = document.createElement("button");
-    abrir.type = "button";
-    abrir.className = "btn btn-primary btn-sm";
-    abrir.textContent = envio ? "Abrir Guia original" : "Abrir primeira via vinculada";
-    abrir.addEventListener("click", () => consultarOrigemGuia(guia));
-    card.append(abrir);
-    lista.append(card);
-    if (envio?.guiaAssinada) {
-      const documento = document.createElement("section");
-      documento.className = "balanca-documento-assinado";
-      documento.hidden = true;
-      documento.setAttribute("aria-label", `Documento assinado da Guia ${guia.id}`);
-      const doc = envio.guiaAssinada;
-      const itensDoc = itensDaGuia(doc);
-      const h = document.createElement("h4");
-      h.textContent = `Guia de Entrada ${guia.id} · cópia assinada recebida em ${envio.enviadaEm}`;
-      documento.append(h);
-      const info = document.createElement("p");
-      info.textContent = `NF ${doc.nf || "—"} · ${doc.fornecedor || "Fornecedor não informado"} · Situação: ${doc.status || "—"}`;
-      documento.append(info);
-      for (const item of itensDoc) {
-        const linha = document.createElement("article");
-        linha.className = "item-card";
-        const titulo = document.createElement("strong");
-        titulo.textContent = `${item.material} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
-        linha.append(titulo);
-        const registro = item.assinaturas?.almoxarife || window.assinaturaDoAlmoxarife?.(doc, item.solicitante || "Não informado");
-        const dados = document.createElement("p");
-        dados.textContent = registro
-          ? `Conferência assinada por ${registro.nome || "Almoxarifado"} · RE ${registro.re || "não informado"} · ${registro.data || "data não informada"}`
-          : "Assinatura da conferência não localizada nesta linha.";
-        linha.append(dados);
-        if (registro?.imagem && window.assinaturaTemDesenho?.(registro)) {
-          const imagem = document.createElement("img");
-          imagem.className = "segunda-via-assinatura";
-          imagem.src = registro.imagem;
-          imagem.alt = `Assinatura de ${registro.nome || "Almoxarifado"} na Guia ${guia.id}`;
-          linha.append(imagem);
-        }
-        documento.append(linha);
-      }
-      const abrir = document.createElement("button");
-      abrir.type = "button";
-      abrir.className = "btn btn-primary btn-sm";
-      abrir.textContent = "Abrir documento separado da 2ª via";
-      abrir.addEventListener("click", () => abrirDocumentoSegundaVia(guia));
-      card.append(abrir);
-      if (!envio.confirmacaoBalanca) {
-        const confirmar = document.createElement("button");
-        confirmar.type = "button";
-        confirmar.className = "btn btn-secondary btn-sm";
-        confirmar.textContent = "Assinar e confirmar recebimento na Balança";
-        confirmar.addEventListener("click", () => window.abrirAssinaturaRecebimentoBalanca?.(guia));
-        card.append(confirmar);
-      }
-      const eventos = document.createElement("p");
-      eventos.className = "guia-segunda-via-lista-status";
-      eventos.textContent = `Histórico da mesma Guia: ${(envio.historico || []).map(item => `${item.evento} — ${item.responsavel} — ${item.data}`).join("; ")}`;
-      card.append(eventos);
-    }
-  }
-}
-
 function renderBalancaGuiasAssinadas(vista = vistaBalancaGuias) {
   vistaBalancaGuias = vista === "historico" ? "historico" : "recebidas";
-  const recebidas = vistaBalancaGuias === "recebidas";
-  const painelRecebidas = document.getElementById("painelBalancaRecebidas");
-  const painelHistorico = document.getElementById("painelBalancaHistorico");
-  const abaRecebidas = document.getElementById("abaBalancaRecebidas");
-  const abaHistorico = document.getElementById("abaBalancaHistorico");
-  const lista = document.getElementById(recebidas ? "listaBalancaRecebidas" : "listaHistoricoBalanca");
-  const status = document.getElementById(recebidas ? "statusBalancaRecebidas" : "statusHistoricoBalanca");
-  if (!painelRecebidas || !painelHistorico || !lista || !status) return;
+  const recentes = vistaBalancaGuias === "recebidas";
+  const painelRecentes = document.getElementById("painelBalancaRecebidas");
+  const painelBusca = document.getElementById("painelBalancaHistorico");
+  const abaRecentes = document.getElementById("abaBalancaRecebidas");
+  const abaBusca = document.getElementById("abaBalancaHistorico");
+  const lista = document.getElementById(recentes ? "listaBalancaRecebidas" : "listaHistoricoBalanca");
+  const status = document.getElementById(recentes ? "statusBalancaRecebidas" : "statusHistoricoBalanca");
+  if (!painelRecentes || !painelBusca || !lista || !status) return;
 
-  painelRecebidas.hidden = !recebidas;
-  painelHistorico.hidden = recebidas;
-  abaRecebidas.setAttribute("aria-selected", String(recebidas));
-  abaRecebidas.setAttribute("aria-pressed", String(recebidas));
-  abaHistorico.setAttribute("aria-selected", String(!recebidas));
-  abaHistorico.setAttribute("aria-pressed", String(!recebidas));
+  painelRecentes.hidden = !recentes;
+  painelBusca.hidden = recentes;
+  abaRecentes.setAttribute("aria-selected", String(recentes));
+  abaRecentes.setAttribute("aria-pressed", String(recentes));
+  abaBusca.setAttribute("aria-selected", String(!recentes));
+  abaBusca.setAttribute("aria-pressed", String(!recentes));
 
-  const busca = recebidas ? "" : (document.getElementById("buscaHistoricoBalanca")?.value || "").trim().toLowerCase();
-  const unicas = [...new Map(state.guias
+  const busca = recentes ? "" : (document.getElementById("buscaHistoricoBalanca")?.value || "").trim().toLowerCase();
+  const arquivadas = [...new Map(state.guias
     .filter(guia => guia.envioBalanca?.guiaAssinada)
-    .map(guia => [guia.id, guia])).values()];
-  const guias = unicas.filter(guia => {
-    const confirmada = Boolean(guia.envioBalanca.confirmacaoBalanca);
-    if (recebidas ? confirmada : !confirmada) return false;
-    return !busca || [guia.id, guia.nf].some(valor => String(valor || "").toLowerCase().includes(busca));
-  });
-  status.textContent = guias.length
-    ? `${guias.length} Guia(s) ${recebidas ? "aguardando confirmação" : "no histórico"}.`
-    : (recebidas ? "Nenhuma Guia assinada aguardando confirmação." : "Nenhuma Guia confirmada encontrada para esse número.");
+    .map(guia => [guia.id, guia])).values()]
+    .filter(guia => !busca || [guia.id, guia.nf].some(valor => String(valor || "").toLowerCase().includes(busca)));
+  status.textContent = arquivadas.length
+    ? `${arquivadas.length} via(s) assinada(s) ${recentes ? "no arquivo" : "encontrada(s) no arquivo"}.`
+    : (recentes ? "Nenhuma via assinada arquivada ainda." : "Nenhuma Guia ou NF encontrada no arquivo.");
   lista.replaceChildren();
 
-  for (const guia of guias) {
+  for (const guia of arquivadas) {
     const envio = guia.envioBalanca;
-    const confirmacao = envio.confirmacaoBalanca;
-    const doc = envio.guiaAssinada;
+    const copia = envio.guiaAssinada;
     const card = document.createElement("article");
     card.className = "item-card";
     const topo = document.createElement("div");
@@ -1227,37 +1032,36 @@ function renderBalancaGuiasAssinadas(vista = vistaBalancaGuias) {
     const numero = document.createElement("strong");
     numero.textContent = `${guia.id} · ${guia.nf}`;
     const pill = document.createElement("span");
-    pill.className = `pill ${confirmacao ? "ok" : "warn"}`;
-    pill.textContent = confirmacao ? "Recebida" : "Aguardando confirmação";
+    pill.className = "pill ok";
+    pill.textContent = "Conferência assinada · Arquivada";
     topo.append(numero, pill);
     const detalhe = document.createElement("p");
-    detalhe.textContent = confirmacao
-      ? `Confirmada pela Balança em ${confirmacao.data}`
-      : `Enviada pelo Almoxarifado em ${envio.enviadaEm} · ${transportadoraDaGuia(guia) || "Transportadora não informada"}`;
-    const descricao = document.createElement("p");
-    descricao.className = "muted";
-    descricao.textContent = "Documento da mesma Guia assinada; abrir ou confirmar não altera o estoque.";
-
-    const abrir = document.createElement("button");
-    abrir.type = "button";
-    abrir.className = "btn btn-primary btn-sm";
-    abrir.textContent = "Abrir documento separado da 2ª via";
-    abrir.addEventListener("click", () => abrirDocumentoSegundaVia(guia));
-    card.append(topo, detalhe, descricao, abrir);
-
-    if (!confirmacao) {
-      const confirmar = document.createElement("button");
-      confirmar.type = "button";
-      confirmar.className = "btn btn-secondary btn-sm";
-      confirmar.textContent = "Assinar e confirmar recebimento na Balança";
-      confirmar.addEventListener("click", () => window.abrirAssinaturaRecebimentoBalanca?.(guia));
-      card.append(confirmar);
-    } else {
-      const eventos = document.createElement("p");
-      eventos.className = "guia-segunda-via-lista-status";
-      eventos.textContent = `Histórico: ${(envio.historico || []).map(item => `${item.evento} — ${item.responsavel} — ${item.data}`).join("; ")}`;
-      card.append(eventos);
+    detalhe.textContent = `2ª via conferida pelo Almoxarifado e recebida no arquivo da Balança em ${envio.enviadaEm}. ${transportadoraDaGuia(guia) || "Transportadora não informada"}`;
+    card.append(topo, detalhe);
+    for (const item of itensDaGuia(copia)) {
+      const linha = document.createElement("div");
+      linha.className = "item-card";
+      const titulo = document.createElement("strong");
+      titulo.textContent = `${item.material} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
+      const ass = item.assinaturas?.almoxarifeConferencia;
+      const assinatura = document.createElement("p");
+      assinatura.textContent = ass
+        ? `Recebimento conferido e assinado por ${ass.nome || "Almoxarifado"} · RE ${ass.re || "não informado"} · ${ass.data || "data não informada"}`
+        : "Assinatura da conferência não localizada nesta cópia.";
+      linha.append(titulo, assinatura);
+      if (ass?.imagem && window.assinaturaTemDesenho?.(ass)) {
+        const imagem = document.createElement("img");
+        imagem.className = "segunda-via-assinatura";
+        imagem.src = ass.imagem;
+        imagem.alt = `Assinatura de conferência do Almoxarifado para ${item.material}`;
+        linha.append(imagem);
+      }
+      card.append(linha);
     }
+    const eventos = document.createElement("p");
+    eventos.className = "guia-segunda-via-lista-status";
+    eventos.textContent = `Histórico: ${(envio.historico || []).map(item => `${item.evento} — ${item.responsavel} — ${item.data}`).join("; ")}`;
+    card.append(eventos);
     lista.append(card);
   }
 }
@@ -1275,11 +1079,6 @@ document.getElementById("formHistoricoGuias").addEventListener("submit", (event)
   renderHistoricoGuias();
 });
 document.getElementById("formHistoricoGuias").addEventListener("reset", () => setTimeout(renderHistoricoGuias));
-document.getElementById("formConsultaSegundasVias")?.addEventListener("submit", (event) => {
-  event.preventDefault();
-  renderSegundasVias();
-});
-document.getElementById("formConsultaSegundasVias")?.addEventListener("reset", () => setTimeout(renderSegundasVias));
 
 function renderGuias() {
   // As abas são exclusivas: Guias entregues nunca pode exibir o cartão de abertas,
@@ -1318,23 +1117,6 @@ function renderGuias() {
     button.textContent = `Abrir guia ${guide.id}`;
     button.addEventListener("click", () => abrirGuia(guide, button));
     card.append(title, summary, button);
-    if (guide.segundaVia?.enviadaEm) {
-      const segundaViaStatus = document.createElement("p");
-      segundaViaStatus.className = "guia-segunda-via-lista-status";
-      segundaViaStatus.textContent = guide.segundaVia.assinaturaAlmoxarifado
-        ? "Duas vias geradas · via de retorno assinada pelo Almoxarifado"
-        : "Duas vias geradas · aguardando assinatura da via de retorno";
-      card.append(segundaViaStatus);
-      if (!guide.segundaVia.assinaturaAlmoxarifado) {
-        const assinarSegundaVia = document.createElement("button");
-        assinarSegundaVia.type = "button";
-        assinarSegundaVia.className = "btn btn-secondary btn-sm";
-        assinarSegundaVia.textContent = "Assinar segunda via (Almoxarifado)";
-        assinarSegundaVia.setAttribute("aria-label", `Assinar segunda via da ${guide.id} pelo Almoxarifado`);
-        assinarSegundaVia.addEventListener("click", () => window.abrirAssinaturaSegundaVia?.(guide));
-        card.append(assinarSegundaVia);
-      }
-    }
     list.append(card);
   }
 }
@@ -1348,7 +1130,6 @@ function atualizarVistaGuias(vista) {
   document.getElementById("mostrarGuiasEntregues").setAttribute("aria-selected", String(vista === "entregues"));
   renderGuias();
   renderHistoricoGuias();
-  renderSegundasVias();
 }
 
 document.getElementById("mostrarGuiasAbertas").addEventListener("click", () => atualizarVistaGuias("abertas"));
@@ -1382,7 +1163,8 @@ async function confirmarRecebimentoItem(guiaId, itemId, botao) {
     garantirItensDaGuia(guia);
     const linha = guia && itensDaGuia(guia).find(item => item.id === itemId);
     if (!guia || !linha) return { erro: "Item da Guia não encontrado." };
-    if (linha.entregaGuia) return { erro: "Este item já foi entregue." };
+    if (guia.envioBalanca?.guiaAssinada) return { erro: "A conferência foi finalizada; não é possível alterá-la." };
+    if (itemEntregaConcluida(linha)) return { erro: "Este item já foi finalizado." };
     if (itemRecebido(guia, linha)) return { mensagem: "O recebimento deste item já está registrado." };
     // Mantém recebidoEm legado intacto (inclusive se tiver vindo da Balança) e
     // grava a confirmação operacional do Almoxarifado em campo próprio.
@@ -1423,31 +1205,6 @@ function consultarOrigemGuia(guia) {
   campo.value = selectedNF;
   renderGuias();
   abrirGuia(guia, campo);
-}
-
-async function confirmarRecebimento(id, botao) {
-  botao.disabled = true;
-  const resultado = await alterarEstadoDemo((atual) => {
-    const guia = atual.guias.find((g) => g.id === id);
-    if (!guia) return { erro: "Guia não encontrada." };
-    if (envioBalancaRegistrado(guia)) {
-      guia.envioBalanca ??= { enviadaEm: guia.segundaVia?.enviadaEm || nowLabel(), historico: [] };
-      if (guia.envioBalanca.confirmacaoBalanca) return { mensagem: "O recebimento desta Guia já foi confirmado pela Balança." };
-      const data = nowLabel();
-      guia.envioBalanca.confirmacaoBalanca = { responsavel: "Balança · usuário fictício", data };
-      guia.envioBalanca.historico ??= [];
-      guia.envioBalanca.historico.push({ evento: "Recebimento confirmado", data, responsavel: "Balança · usuário fictício" });
-      return { mensagem: id + " recebida pela Balança." };
-    }
-    if (guia.status === "Recebida") return { mensagem: "O recebimento desta guia já está registrado." };
-    guia.status = "Recebida";
-    guia.recebidaEm = nowLabel();
-    return { mensagem: id + " recebida. Situação da guia atualizada." };
-  });
-  botao.disabled = false;
-  const guia = state.guias.find((g) => g.id === id);
-  if (guia) consultarOrigemGuia(guia);
-  showAlert(resultado.erro || resultado.mensagem, resultado.erro ? "err" : "ok");
 }
 
 async function registrarEtapaFiscal(id, etapa, botao) {
@@ -1524,117 +1281,61 @@ function painelAcompanhamentoEntregasGuia(guia) {
   return painel;
 }
 
-function painelSegundaViaGuia(guia) {
+function painelAssinaturasConferencia(guia) {
   const painel = document.createElement("section");
-  painel.className = "segunda-via-panel guia-segunda-via";
-  painel.setAttribute("aria-label", "Acesso ao documento separado da segunda via");
-  const botao = document.createElement("button");
-  botao.type = "button";
-  botao.className = "btn btn-secondary btn-sm";
-  botao.textContent = "Abrir documento separado da 2ª via";
-  botao.disabled = !guia.envioBalanca?.guiaAssinada && !guia.segundaVia?.enviadaEm;
-  botao.addEventListener("click", () => abrirDocumentoSegundaVia(guia));
-  painel.append(botao);
-  return painel;
-}
-
-function controleImpressaoPrimeiraVia() {
-  const controles = document.createElement("section");
-  controles.className = "guia-pdf-controles";
-  controles.setAttribute("aria-label", "Impressão da primeira via");
-  const imprimirPrimeiraVia = document.createElement("button");
-  imprimirPrimeiraVia.type = "button";
-  imprimirPrimeiraVia.className = "btn btn-primary btn-sm";
-  imprimirPrimeiraVia.textContent = "Imprimir / salvar 1ª via em PDF";
-  imprimirPrimeiraVia.addEventListener("click", () => {
-    document.body.classList.add("imprimir-primeira-via");
-    const limparModoImpressao = () => document.body.classList.remove("imprimir-primeira-via");
-    window.addEventListener("afterprint", limparModoImpressao, { once: true });
-    window.print();
-    setTimeout(limparModoImpressao, 3000);
-  });
-  controles.append(imprimirPrimeiraVia);
-  return controles;
-}
-
-function abrirDocumentoSegundaVia(guia) {
-  const doc = document.createElement("dialog");
-  doc.className = "documento-segunda-via-dialog";
-  doc.setAttribute("aria-label", `Documento separado da segunda via ${guia.id}`);
-  const envio = guia.envioBalanca;
-  const copia = envio?.guiaAssinada || guia;
-  const titulo = document.createElement("h2");
-  titulo.textContent = `2ª via · Guia de Entrada ${guia.id}`;
-  doc.append(titulo);
-  const info = document.createElement("p");
-  info.textContent = `NF ${copia.nf || "—"} · ${copia.fornecedor || "Fornecedor não informado"}`;
-  doc.append(info);
-  const estado = document.createElement("p");
-  estado.className = "segunda-via-status-documento";
-  estado.textContent = envio?.confirmacaoBalanca
-    ? `Recebimento confirmado pela Balança em ${envio.confirmacaoBalanca.data}.`
-    : `Via enviada à Balança em ${envio?.enviadaEm || guia.segundaVia?.enviadaEm || "data não informada"}; aguardando confirmação.`;
-  doc.append(estado);
-  const assinaturaBalanca = envio?.confirmacaoBalanca?.assinatura || guia.segundaVia?.assinaturaBalanca;
-  const blocoBalanca = document.createElement("section");
-  blocoBalanca.className = "assinatura-balanca-documento";
-  const tituloBalanca = document.createElement("h3");
-  tituloBalanca.textContent = "Assinatura da Balança";
-  blocoBalanca.append(tituloBalanca);
-  const dadosBalanca = document.createElement("p");
-  dadosBalanca.textContent = assinaturaBalanca
-    ? `${assinaturaBalanca.nome || assinaturaBalanca.responsavel || "Balança"} · RE ${assinaturaBalanca.re || "não informado"} · ${assinaturaBalanca.data || envio?.confirmacaoBalanca?.data || "data não informada"}`
-    : "Aguardando assinatura e confirmação da Balança.";
-  blocoBalanca.append(dadosBalanca);
-  if (assinaturaBalanca?.imagem) {
-    const imagem = document.createElement("img");
-    imagem.className = "segunda-via-assinatura";
-    imagem.src = assinaturaBalanca.imagem;
-    imagem.alt = "Assinatura da Balança na segunda via";
-    blocoBalanca.append(imagem);
-  }
-  doc.append(blocoBalanca);
-  const almoxTitulo = document.createElement("h3");
-  almoxTitulo.textContent = "Assinatura do Almoxarifado";
-  doc.append(almoxTitulo);
-  for (const item of itensDaGuia(copia)) {
-    const linha = document.createElement("article");
-    linha.className = "item-card";
-    const cabecalho = document.createElement("strong");
-    cabecalho.textContent = `${item.material} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
-    linha.append(cabecalho);
-    const ass = item.assinaturas?.almoxarife || window.assinaturaDoAlmoxarife?.(copia, item.solicitante || "Não informado");
-    const textoAss = document.createElement("p");
-    textoAss.textContent = ass
-      ? `${ass.nome || "Almoxarifado"} · RE ${ass.re || "não informado"} · ${ass.data || "data não informada"}`
-      : "Conferência não assinada nesta linha.";
-    linha.append(textoAss);
-    if (ass?.imagem && window.assinaturaTemDesenho?.(ass)) {
+  painel.className = "painel-assinaturas";
+  const titulo = document.createElement("h3");
+  titulo.textContent = "Conferência da 2ª via · Almoxarifado";
+  painel.append(titulo);
+  const orientacao = document.createElement("p");
+  orientacao.textContent = "Confirme o recebimento de cada material e assine cada linha. Ao finalizar, a cópia assinada ficará arquivada na Balança por Guia e NF.";
+  painel.append(orientacao);
+  for (const item of itensDaGuia(guia)) {
+    const linha = document.createElement("div");
+    linha.className = "registro-assinatura assinatura-por-item";
+    const tituloItem = document.createElement("strong");
+    tituloItem.textContent = `${item.material} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
+    linha.append(tituloItem);
+    const assinatura = item.assinaturas?.almoxarifeConferencia;
+    const estado = document.createElement("p");
+    estado.textContent = !itemRecebido(guia, item)
+      ? "Pendente · confirme o recebimento deste material primeiro."
+      : assinatura
+        ? `Conferido e assinado por ${assinatura.nome || "Almoxarifado"} · RE ${assinatura.re || "não informado"} · ${assinatura.data || ""}`
+        : "Recebido · assinatura da conferência pendente.";
+    linha.append(estado);
+    if (assinatura?.imagem && window.assinaturaTemDesenho?.(assinatura)) {
       const imagem = document.createElement("img");
-      imagem.className = "segunda-via-assinatura";
-      imagem.src = ass.imagem;
-      imagem.alt = "Assinatura do Almoxarifado na segunda via";
+      imagem.src = assinatura.imagem;
+      imagem.alt = `Assinatura da conferência de ${item.material}`;
       linha.append(imagem);
     }
-    doc.append(linha);
+    if (itemRecebido(guia, item) && !assinatura && !guia.conferenciaAlmoxarifado?.finalizadaEm) {
+      const assinar = document.createElement("button");
+      assinar.type = "button";
+      assinar.className = "btn btn-secondary btn-sm";
+      assinar.textContent = "Assinar conferência com caneta digital";
+      assinar.addEventListener("click", () => window.abrirAssinaturaConferenciaGuia?.(guia, item));
+      linha.append(assinar);
+    }
+    painel.append(linha);
   }
-  const botoes = document.createElement("div");
-  botoes.className = "btn-row documento-segunda-via-controles";
-  const pdf = document.createElement("button");
-  pdf.type = "button";
-  pdf.className = "btn btn-primary";
-  pdf.textContent = "Imprimir / salvar esta via em PDF";
-  pdf.addEventListener("click", () => window.print());
-  const fechar = document.createElement("button");
-  fechar.type = "button";
-  fechar.className = "btn btn-secondary";
-  fechar.textContent = "Fechar documento";
-  fechar.addEventListener("click", () => doc.close());
-  botoes.append(pdf, fechar);
-  doc.append(botoes);
-  doc.addEventListener("close", () => doc.remove(), { once: true });
-  document.body.append(doc);
-  doc.showModal();
+  if (!guia.conferenciaAlmoxarifado?.finalizadaEm) {
+    const concluir = document.createElement("button");
+    concluir.type = "button";
+    concluir.className = "btn btn-primary";
+    concluir.textContent = "Finalizar conferência e enviar via assinada à Balança";
+    concluir.disabled = !itensDaGuia(guia).length || !itensDaGuia(guia).every(item =>
+      itemRecebido(guia, item) && assinaturaValidaParaEnvio(item.assinaturas?.almoxarifeConferencia));
+    concluir.addEventListener("click", () => finalizarConferenciaGuia(guia.id, concluir));
+    painel.append(concluir);
+  } else {
+    const concluida = document.createElement("p");
+    concluida.setAttribute("role", "status");
+    concluida.textContent = `Conferência finalizada em ${guia.conferenciaAlmoxarifado.finalizadaEm}; via assinada arquivada na Balança.`;
+    painel.append(concluida);
+  }
+  return painel;
 }
 
 function abrirGuia(guide, origin) {
@@ -1653,6 +1354,7 @@ function abrirGuia(guide, origin) {
   let primeiraRenderizacao = true;
   const render = () => {
     const todosItens = itensDaGuia(guide);
+    const conferenciaFinalizada = Boolean(guide.envioBalanca?.guiaAssinada);
     const solicitantes = [...new Set(todosItens.map(item => item.solicitante || "Não informado"))];
     const title = document.createElement("strong");
     title.className = "gd-title";
@@ -1675,10 +1377,10 @@ function abrirGuia(guide, origin) {
       // Almoxarife. Ao trocar a pessoa, descarte qualquer rascunho aberto
       // antes de preparar os itens pendentes do novo contexto.
       window.resetarContextoAssinatura?.();
-      const grupo = filtroSolicitante
+      const grupo = conferenciaFinalizada && filtroSolicitante
         ? todosItens.filter(item =>
           (item.solicitante || "Não informado") === filtroSolicitante &&
-          !item.entregaGuia && itemRecebido(guide, item))
+          !itemEntregaConcluida(item) && itemRecebido(guide, item))
         : [];
       // A seleção automática é exclusiva da etapa de entrega e prepara todos
       // os itens pendentes da pessoa, inclusive em outras páginas da Guia.
@@ -1694,7 +1396,7 @@ function abrirGuia(guide, origin) {
     const visiveis = todosItens.filter(item => !filtroSolicitante || (item.solicitante || "Não informado") === filtroSolicitante);
     for (const item of visiveis) {
     const linha = document.createElement("li");
-    const entregue = Boolean(item.entregaGuia);
+    const entregue = itemEntregaConcluida(item);
     const recebido = itemRecebido(guide, item);
     linha.className = entregue ? "guia-item entregue" : "guia-item pendente";
     const cadastro = cadastroMateriaisDemo.get(item.material);
@@ -1721,44 +1423,48 @@ function abrirGuia(guide, origin) {
     marcar.type = "checkbox"; marcar.checked = selecionados.has(item.id);
     // O fluxo começa pela seleção do material; depois o usuário confirma o
     // recebimento na mesma linha. Itens já entregues permanecem bloqueados.
-    marcar.disabled = entregue;
+    marcar.disabled = entregue || (!conferenciaFinalizada && recebido);
     marcar.title = entregue
-      ? "Material já entregue"
+      ? "Etapa deste material já finalizada"
       : recebido
-        ? "Selecionar material para entrega"
+        ? conferenciaFinalizada ? "Selecionar material para entrega ao solicitante" : "Material já conferido; assine a conferência"
         : "Selecionar material antes de confirmar o recebimento";
     marcar.setAttribute("aria-label", "Selecionar " + descricao.textContent);
     marcar.addEventListener("change", () => {
       const almoxarifado = /almoxarifado/i.test(item.solicitante || "");
-      if (marcar.checked && almoxarifado) {
+      if (!conferenciaFinalizada) {
+        selecionados = marcar.checked ? new Set([item.id]) : new Set();
+      } else if (marcar.checked && almoxarifado) {
         selecionados = new Set([item.id]);
       } else if (marcar.checked) {
         selecionados.add(item.id);
         // Ao marcar diretamente um item pendente, fixa o contexto no
         // solicitante da linha para liberar as assinaturas sem ambiguidade.
-        if (!almoxarifado && !item.entregaGuia) filtroSolicitante = nomeSolicitanteDoItem(item);
+        if (!almoxarifado && !itemEntregaConcluida(item)) filtroSolicitante = nomeSolicitanteDoItem(item);
       } else selecionados.delete(item.id);
       render();
     });
     linha.prepend(marcar);
     const estado = document.createElement("span");
     estado.className = entregue ? "estado-item entregue" : recebido ? "estado-item recebido" : "estado-item pendente";
-    estado.textContent = entregue ? "Entregue" : recebido ? "Recebido" : "Aguardando recebimento";
+    estado.textContent = entregue
+      ? /almoxarifado/i.test(item.solicitante || "") ? "Conferido para estoque do Almoxarifado" : "Entregue ao solicitante"
+      : recebido ? conferenciaFinalizada ? "Conferido · aguardando entrega ao solicitante" : "Recebido · aguardando assinatura" : "Aguardando conferência do Almoxarifado";
     linha.append(visual, descricao, estado);
-    if (!entregue && !recebido) {
+    if (!conferenciaFinalizada && !recebido) {
       const confirmarItem = document.createElement("button");
       confirmarItem.type = "button";
       confirmarItem.className = "btn btn-primary btn-sm btn-confirmar-recebimento-item";
-      confirmarItem.textContent = "Confirmar recebimento";
-      confirmarItem.setAttribute("aria-label", `Confirmar recebimento do item ${item.material}`);
+      confirmarItem.textContent = "Confirmar recebimento do Almoxarifado";
+      confirmarItem.setAttribute("aria-label", `Confirmar recebimento do Almoxarifado do item ${item.material}`);
       confirmarItem.disabled = !selecionados.has(item.id);
       confirmarItem.title = confirmarItem.disabled
         ? "Selecione este material para confirmar o recebimento"
-        : "Confirmar recebimento do material selecionado";
+        : "Confirmar recebimento do Almoxarifado para o material selecionado";
       confirmarItem.addEventListener("click", () => confirmarRecebimentoItem(guide.id, item.id, confirmarItem));
       linha.append(confirmarItem);
     }
-    if (entregue) {
+    if (conferenciaFinalizada && item.entregaGuia) {
       const assinaturasItem = document.createElement("div");
       assinaturasItem.className = "guia-item-assinaturas";
       assinaturasItem.setAttribute("aria-label", "Assinaturas do item entregue");
@@ -1806,18 +1512,16 @@ function abrirGuia(guide, origin) {
   });
   const situacao = document.createElement("p");
   const dataRecebimento = dataRecebimentoMateriais(guide);
-  const materiaisProntosParaEntrega = todosItens.length > 0 &&
-    todosItens.every(item => itemRecebido(guide, item));
-  const aguardandoEntregaAoSolicitante = materiaisProntosParaEntrega &&
-    todosItens.some(item => !item.entregaGuia);
-  // Quando a conferência estiver completa, a 1ª via informa a próxima etapa
-  // em vez de repetir o carimbo interno de recebimento do Almoxarifado.
-  // A data de conferência continua persistida nos campos próprios.
-  situacao.textContent = aguardandoEntregaAoSolicitante
-    ? "Aguardando entregar para o solicitante"
-    : materiaisProntosParaEntrega
-      ? "Entrega concluída"
-      : situacaoGuia(guide) + (dataRecebimento ? " em " + dataRecebimento : "");
+  const todasEtapasConcluidas = todosItens.length > 0 && todosItens.every(item => itemEntregaConcluida(item));
+  const aguardandoEntregaAoSolicitante = conferenciaFinalizada && todosItens.some(item =>
+    !itemEntregaConcluida(item) && !/almoxarifado/i.test(item.solicitante || ""));
+  situacao.textContent = !conferenciaFinalizada
+    ? situacaoGuia(guide) + (dataRecebimento ? " em " + dataRecebimento : "")
+    : aguardandoEntregaAoSolicitante
+      ? "Conferência concluída · aguardando entregar ao solicitante"
+      : todasEtapasConcluidas
+        ? "Entrega e conferência concluídas"
+        : "Conferência assinada e arquivada na Balança";
   const itensSelecionados = todosItens.filter(item => selecionados.has(item.id));
   // A assinatura só é liberada depois que todos os materiais da Guia foram
   // recebidos. O detalhe continua aberto para registrar cada recebimento,
@@ -1825,12 +1529,12 @@ function abrirGuia(guide, origin) {
   const todosMateriaisRecebidos = todosItens.length > 0 &&
     todosItens.every(item => itemRecebido(guide, item));
   const pessoasSelecionadas = [...new Set(itensSelecionados
-    .filter(item => !/almoxarifado/i.test(item.solicitante || "") && !item.entregaGuia)
+    .filter(item => !/almoxarifado/i.test(item.solicitante || "") && !itemEntregaConcluida(item))
     .map(nomeSolicitanteDoItem))];
   // Um único item pendente marcado diretamente também define o contexto da
   // assinatura, mesmo quando o filtro continua em “Todos”.
   const solicitanteContexto = filtroSolicitante || (pessoasSelecionadas.length === 1 ? pessoasSelecionadas[0] : "");
-  const almoxItemSelecionado = itensSelecionados.some(item => /almoxarifado/i.test(item.solicitante || "") && !item.entregaGuia);
+  const almoxItemSelecionado = itensSelecionados.some(item => /almoxarifado/i.test(item.solicitante || "") && !itemEntregaConcluida(item));
   const guiaParaAssinatura = {
     ...guide,
     itens: itensSelecionados,
@@ -1838,19 +1542,16 @@ function abrirGuia(guide, origin) {
     __almoxItemSelecionado: almoxItemSelecionado,
     __bloquearAssinaturaSemRecebimento: !todosMateriaisRecebidos
   };
-  const painelGuia = !todosMateriaisRecebidos
+  const painelGuia = !conferenciaFinalizada || !todosMateriaisRecebidos
     ? { ...guide, __bloquearAssinaturaSemRecebimento: true }
     : itensSelecionados.length
       ? guiaParaAssinatura
       : { ...guide, __bloquearAssinaturaSemSelecao: true };
-  // A segunda via é uma ação operacional do Almoxarifado enquanto a Guia está
-  // em aberto. Em Guias entregues, permanece apenas o histórico da entrega,
-  // sem reabrir a assinatura da segunda via.
-  const painelSegundaVia = vistaGuias === "abertas" ? painelSegundaViaGuia(guide) : null;
-  const controlesImpressao = vistaGuias === "abertas" ? controleImpressaoPrimeiraVia() : null;
+  const painelConferencia = !conferenciaFinalizada && vistaGuias === "abertas" ? painelAssinaturasConferencia(guide) : null;
   guideDetail.replaceChildren(back, title, summary, filtro, legendaEstados, itens, situacao,
-    ...[painelSegundaVia, controlesImpressao, painelAssinaturasGuia(painelGuia), painelAcompanhamentoEntregasGuia(guide)].filter(Boolean));
-  const pendentesSelecionados = itensSelecionados.filter(item => !item.entregaGuia);
+    ...[painelConferencia, conferenciaFinalizada ? painelAssinaturasGuia(painelGuia) : null,
+      conferenciaFinalizada ? painelAcompanhamentoEntregasGuia(guide) : null].filter(Boolean));
+  const pendentesSelecionados = itensSelecionados.filter(item => !itemEntregaConcluida(item));
   const selecaoJaRecebida = itensSelecionados.length > 0 && pendentesSelecionados.length === 0;
   const assinaturasGuia = assinaturasDaGuia(guide);
   const solicitantesPendentes = [...new Set(pendentesSelecionados
@@ -1864,7 +1565,7 @@ function abrirGuia(guide, origin) {
     const ass = window.assinaturaDoAlmoxarife ? window.assinaturaDoAlmoxarife(guide, pessoa) : assinaturasGuia.almoxarife;
     return ass && /^\d{4,10}$/.test(ass.re);
   });
-  const assinaturasCompletas = pendentesSelecionados.length > 0 &&
+  const assinaturasCompletas = conferenciaFinalizada && pendentesSelecionados.length > 0 &&
     (!window.assinaturasPorItemCompletas || window.assinaturasPorItemCompletas(guiaParaAssinatura)) &&
     // A exigência de assinatura é calculada somente para as linhas pendentes
     // selecionadas. Em uma Guia mista, entregar apenas uma linha do
@@ -1874,7 +1575,7 @@ function abrirGuia(guide, origin) {
   const entregaEstado = document.createElement("p");
   entregaEstado.className = "guia-estado-entrega";
   entregaEstado.setAttribute("role", "status");
-  const guiaConcluida = todosItens.length > 0 && todosItens.every(item => Boolean(item.entregaGuia));
+  const guiaConcluida = todosItens.length > 0 && todosItens.every(item => itemEntregaConcluida(item));
   entregaEstado.textContent = assinaturasCompletas
     ? `${pendentesSelecionados.length} linha(s) pronta(s) para finalizar a entrega.`
     : itensSelecionados.length === 0
@@ -1899,8 +1600,16 @@ function abrirGuia(guide, origin) {
   });
   const acoesEntrega = document.createElement("div");
   acoesEntrega.className = "guia-acoes";
-  acoesEntrega.append(entregaEstado, finalizar);
-  guideDetail.append(acoesEntrega);
+  if (conferenciaFinalizada) {
+    entregaEstado.textContent = assinaturasCompletas
+      ? `${pendentesSelecionados.length} linha(s) pronta(s) para entrega ao solicitante.`
+      : itensSelecionados.length === 0
+        ? guiaConcluida ? "Todas as etapas da Guia foram concluídas." : "Selecione um solicitante e seus materiais pendentes para registrar a entrega."
+        : "Conclua as assinaturas digitais do Almoxarifado e do solicitante para finalizar esta entrega.";
+    finalizar.textContent = "Finalizar entrega ao solicitante e registrar saída";
+    acoesEntrega.append(entregaEstado, finalizar);
+    guideDetail.append(acoesEntrega);
+  }
   if (!guide.itens && !state.movimentacoes.some((m) => m.tipo === "ENTRADA" && m.origem === guide.id)) {
     const aviso = document.createElement("p");
     aviso.textContent = "Guia de versão anterior sem entrada registrada. Para lançar o item, salve novamente a mesma NF na Balança.";
@@ -1951,8 +1660,9 @@ async function finalizarEntregaGuia(guiaId, itemIds) {
     garantirItensDaGuia(guia);
     const itens = guia && itensDaGuia(guia).filter(item => itemIds.includes(item.id));
     if (!guia || !itens?.length) return { erro: "Selecione ao menos uma linha pendente." };
-    const pendentes = itens.filter(item => !item.entregaGuia);
-    if (!pendentes.length) return { mensagem: "A entrega dessas linhas já foi registrada; nada foi duplicado." };
+    if (!guia.envioBalanca?.guiaAssinada) return { erro: "Finalize primeiro a conferência e o envio da via assinada à Balança." };
+    const pendentes = itens.filter(item => !itemEntregaConcluida(item) && !/almoxarifado/i.test(item.solicitante || ""));
+    if (!pendentes.length) return { mensagem: "A entrega dessas linhas já foi registrada; nenhum movimento adicional foi lançado." };
     const guiaSelecionada = { ...guia, itens };
     const assinaturas = assinaturasDaGuia(guia);
     const pendentesNaoAlmox = pendentes.filter(item => !/almoxarifado/i.test(item.solicitante || ""));
@@ -1970,25 +1680,43 @@ async function finalizarEntregaGuia(guiaId, itemIds) {
     }
     const dataHora = nowLabel();
     for (const item of pendentes) {
-      const duplicada = atual.movimentacoes.some(mov => mov.tipo === "SAIDA" && mov.origem === guia.id && mov.itemId === item.id && mov.entregaGuia);
+      const duplicada = atual.movimentacoes.find(mov => mov.tipo === "SAIDA" && mov.origem === guia.id && mov.itemId === item.id && mov.entregaGuia);
       if (duplicada) {
+        // Saídas gravadas por versões anteriores não abatiam o saldo. Faça
+        // essa correção uma única vez ao reencontrar o movimento; o marcador
+        // persistido impede novo débito em recarga ou repetição.
+        if (!duplicada.saldoAbatido) {
+          const material = atual.materiais.find(registro => registro.codigo === duplicada.material);
+          const quantidade = Number(duplicada.qtd);
+          if (!material || !Number.isSafeInteger(quantidade) || quantidade < 1 || material.saldo < quantidade) {
+            return { erro: `Saldo insuficiente ou movimento inválido para o material ${duplicada.material}.` };
+          }
+          material.saldo -= quantidade;
+          duplicada.saldoAbatido = true;
+        }
         item.entregaGuia = item.entregaGuia || dataHora;
         continue;
       }
+      const material = atual.materiais.find(registro => registro.codigo === item.material);
+      if (!material || !Number.isSafeInteger(item.qtd) || item.qtd < 1 || material.saldo < item.qtd) {
+        return { erro: `Saldo insuficiente ou quantidade inválida para o material ${item.material}.` };
+      }
+      material.saldo -= item.qtd;
       const movimento = registrarMovimento(atual, "SAIDA", item.material, item.qtd, guia.id,
         "Finalização de entrega por linha na Guia ", dataHora);
       movimento.itemId = item.id;
       movimento.nf = guia.nf;
       movimento.entregaGuia = true;
+      movimento.saldoAbatido = true;
       item.entregaGuia = dataHora;
       // Guias antigas de uma única linha não têm `itens`; nesse formato o
       // objeto normalizado é temporário, então persista o estado no próprio guia.
       if (!guia.itens) guia.entregaGuia = dataHora;
     }
     guia.entregaGuiaEm = guia.entregaGuiaEm || dataHora;
-    const todosEntregues = itensDaGuia(guia).every(item => Boolean(item.entregaGuia));
+    const todosEntregues = itensDaGuia(guia).every(item => itemEntregaConcluida(item));
     guia.status = todosEntregues ? "Entregue" : "Parcial";
-    atual.version = "LOCAL-1.1.65";
+    atual.version = "LOCAL-1.1.78-fluxo";
     return { mensagem: todosEntregues
       ? `${pendentes.length} linha(s) finalizada(s). A Guia foi movida para o Histórico de Guias.`
       : `${pendentes.length} linha(s) finalizada(s). Os itens restantes permanecem pendentes.` };
@@ -2373,7 +2101,8 @@ document.getElementById("btnRestoreSnapshot").addEventListener("click", async ()
 });
 
 document.getElementById("btnResetDemo").addEventListener("click", async () => {
-  const resultado = await alterarEstadoDemo(() => ({ estado: createInitialState() }));
+  const inicial = criarMassaInicialCompleta();
+  const resultado = await alterarEstadoDemo(() => ({ estado: inicial }));
   showAlert(resultado.erro || "Ambiente restaurado para a massa  inicial.", resultado.erro ? "err" : "info");
 });
 
@@ -2392,7 +2121,7 @@ document.addEventListener("keydown", (evento) => {
 novaLinhaReq();
 renderAll();
 const abaInicial = new URLSearchParams(window.location.search).get("aba");
-if (["inicio", "balanca", "guias", "guias-segunda", "testes", "requisicoes", "movimentacoes", "inventario", "backup"].includes(abaInicial)) {
+if (["inicio", "balanca", "guias", "testes", "requisicoes", "movimentacoes", "inventario", "backup"].includes(abaInicial)) {
   switchTab(abaInicial);
 }
 

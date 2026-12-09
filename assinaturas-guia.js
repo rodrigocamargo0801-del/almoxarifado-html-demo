@@ -39,10 +39,7 @@ function assinaturasDosAlmoxarifes(guia) {
 function assinaturaDaViaBalanca(guia, assinatura) {
   if (!assinatura) return false;
   const assinaturasDaBalanca = [
-    guia?.segundaVia?.assinaturaBalanca,
-    guia?.segundaVia?.assinaturaAlmoxarifado,
-    guia?.envioBalanca?.assinaturaBalanca,
-    guia?.envioBalanca?.confirmacaoBalanca?.assinatura
+    guia?.envioBalanca?.assinaturaBalanca
   ].filter(Boolean);
   return assinaturasDaBalanca.some(registro => registro === assinatura || (
     registro.nome === assinatura.nome && String(registro.re || "") === String(assinatura.re || "") &&
@@ -376,42 +373,27 @@ document.getElementById("formAssinatura").onsubmit = async evento => {
   const imagem = telaTraco.toDataURL("image/png");
   const salvar = evento.currentTarget.querySelector('[type="submit"]');
   salvar.disabled = true;
-  if (ref.confirmacaoBalanca) {
-    const resultadoBalanca = await alterarEstadoDemo(atual => {
+  if (ref.conferenciaGuia) {
+    const resultadoConferencia = await alterarEstadoDemo(atual => {
       const guia = atual.guias.find(item => item.id === ref.guiaId && item.nf === ref.nf);
-      const envio = guia?.envioBalanca;
-      if (!envio?.guiaAssinada) return { erro: "Guia assinada não encontrada na Balança." };
-      if (envio.confirmacaoBalanca) return { erro: "O recebimento desta Guia já foi confirmado pela Balança." };
+      if (!guia || guia.conferenciaAlmoxarifado?.finalizadaEm) return { erro: "A etapa de conferência foi finalizada ou a Guia não está disponível." };
+      garantirItensDaGuia(guia);
+      const item = itensDaGuia(guia).find(linha => linha.id === ref.itemId);
+      if (!item || !itemRecebido(guia, item)) return { erro: "Confirme o recebimento deste material antes de assinar a conferência." };
+      item.assinaturas ??= {};
+      if (item.assinaturas.almoxarifeConferencia) return { erro: "A conferência deste material já foi assinada." };
       const data = nowLabel();
-      envio.confirmacaoBalanca = { responsavel: nome, nome, re, imagem, data, assinatura: { nome, re, imagem, data } };
-      envio.historico ??= [];
-      envio.historico.push({ evento: "Recebimento da Guia assinada confirmado pela Balança", responsavel: nome, re, data });
-      return {};
-    });
-    salvar.disabled = false;
-    if (resultadoBalanca.erro) { erroAssinatura.textContent = resultadoBalanca.erro; return; }
-    dialogAssinatura.close();
-    window.renderBalancaGuiasAssinadas?.("historico");
-    showAlert("Recebimento assinado pela Balança e salvo no Histórico.", "ok");
-    return;
-  }
-  if (ref.segundaVia) {
-    const resultadoSegundaVia = await alterarEstadoDemo(atual => {
-      const guia = atual.guias.find(item => item.id === ref.guiaId && item.nf === ref.nf);
-      if (!guia?.segundaVia?.enviadaEm) return { erro: "As duas vias ainda não foram geradas pela Balança." };
-      if (guia.segundaVia.assinaturaAlmoxarifado) return { erro: "O recebimento da segunda via já foi assinado." };
-      const data = nowLabel();
-      guia.segundaVia.assinaturaAlmoxarifado = { nome, re, imagem, data };
+      item.assinaturas.almoxarifeConferencia = { nome, re, imagem, data };
+      guia.segundaVia ??= { guiaId: guia.id, viasIguais: true, viaBalanca: "1ª via · Balança", viaOperacional: "2ª via · Almoxarifado" };
       guia.segundaVia.historico ??= [];
-      guia.segundaVia.historico.push({ evento: "Segunda via recebida e assinada", responsavel: nome, re, data });
+      guia.segundaVia.historico.push({ evento: `Conferência assinada · ${item.material}`, responsavel: nome, re, data });
       return {};
     });
     salvar.disabled = false;
-    if (resultadoSegundaVia.erro) { erroAssinatura.textContent = resultadoSegundaVia.erro; return; }
+    if (resultadoConferencia.erro) { erroAssinatura.textContent = resultadoConferencia.erro; return; }
     dialogAssinatura.close();
-    const atualizadaNaTela = window.__atualizarGuiaAberta?.();
-    if (!atualizadaNaTela) consultarOrigemGuia(state.guias.find(item => item.id === ref.guiaId));
-    showAlert("Recebimento da segunda via assinado na Guia.", "ok");
+    window.__atualizarGuiaAberta?.();
+    showAlert("Assinatura da conferência registrada para este material.", "ok");
     return;
   }
   if (ref.reqId) {
@@ -516,18 +498,9 @@ window.abrirAssinaturaRequisicao = (req, papel) => {
   dialogAssinatura.showModal();
   nomeAssinatura.focus();
 };
-window.abrirAssinaturaSegundaVia = (guia) => {
-  assinaturaEmEdicao = { guiaId: guia.id, nf: guia.nf, segundaVia: true };
-  document.getElementById("contextoAssinatura").textContent = `${guia.id} · recebimento da segunda via · Almoxarifado`;
-  nomeAssinatura.value = "";
-  reAssinatura.value = "";
-  limparTracoGuia();
-  dialogAssinatura.showModal();
-  nomeAssinatura.focus();
-};
-window.abrirAssinaturaRecebimentoBalanca = (guia) => {
-  assinaturaEmEdicao = { guiaId: guia.id, nf: guia.nf, confirmacaoBalanca: true };
-  document.getElementById("contextoAssinatura").textContent = `${guia.id} · recebimento da 2ª via · Balança`;
+window.abrirAssinaturaConferenciaGuia = (guia, item) => {
+  assinaturaEmEdicao = { guiaId: guia.id, nf: guia.nf, conferenciaGuia: true, itemId: item.id };
+  document.getElementById("contextoAssinatura").textContent = `${guia.id} · ${item.material} · conferência do Almoxarifado`;
   nomeAssinatura.value = "";
   reAssinatura.value = "";
   limparTracoGuia();

@@ -25,9 +25,9 @@
     </div>
     <nav class="tabs" aria-label="Módulos do Almoxarifado">
       <button type="button" class="tab active" data-tab="inicio" aria-current="page">Início</button>
-      <button type="button" class="tab" data-tab="balanca">Balança</button>
-      <button type="button" class="tab" data-tab="guias">1ª via · Guias de Entrada</button>
-      <button type="button" class="tab" data-tab="guias-segunda">2ª via · Balança</button>
+      <button type="button" class="tab" data-tab="balanca">1ª via · Balança</button>
+      <button type="button" class="tab" data-tab="guias">2ª via · Almoxarifado</button>
+
       <button type="button" class="tab" data-tab="requisicoes">Requisições</button>
       <button type="button" class="tab" data-tab="movimentacoes">Movimentações</button>
       <button type="button" class="tab" data-tab="inventario">Inventário</button>
@@ -61,7 +61,7 @@
         <h3>Regras ativas neste ambiente</h3>
         <ul>
             <li><strong>Balança:</strong> informe o número do pedido, abra os dados fictícios, selecione os itens um a um e confira o peso com <strong>3 casas decimais</strong> (ex.: <code>12,555</code>). Divergência com o peso da NF bloqueia o avanço.</li>
-            <li>Na Guia, escolha o solicitante no filtro; todos os itens pendentes dele ficam marcados automaticamente. O sistema limita assinaturas e entrega a essa seleção. Confirmar o recebimento muda a situação da guia para <strong>Recebida</strong>.</li>
+            <li><strong>Conferência do Almoxarifado:</strong> confirme o recebimento e assine cada material na 2ª via. “Finalizar conferência” arquiva a cópia assinada na Balança; isso encerra somente a conferência de recebimento, não a entrega ao solicitante. A entrega e as assinaturas do Almoxarife e do solicitante acontecem depois, por solicitante, e registram a saída.</li>
           <li>Quando o solicitante é <strong>Almoxarifado</strong>, a Requisição e a Guia exibem o <strong>endereço de estoque</strong>. O QR Code fica no endereço físico; o colaborador lê o código no campo da tela e o sistema mostra ✓ verde ou ✕ vermelho conforme a conferência.</li>
           <li>Cadastrar a requisição reserva as quantidades. O aprovador e o almoxarifado assinam nessa ordem. Na retirada, o solicitante confirma quanto recebeu de cada item. A confirmação registra as saídas e reduz o estoque e a reserva nessas quantidades.</li>
           <li>Após uma entrega parcial, o restante fica reservado para outra retirada. Cancelar as pendências libera apenas essa reserva.</li>
@@ -73,7 +73,7 @@
 
     <!-- BALANÇA & GUIA -->
     <section id="tab-balanca" class="panel">
-      <h2>Balança</h2>
+      <h2>1ª via · Balança</h2>
       <div class="weighing-card">
         <div class="card">
           <h3>Localizar pedido e gerar Guia de Entrada</h3>
@@ -108,29 +108,23 @@
               </div>
               <p id="statusBuscaGuiaBalanca" class="muted" role="status"></p>
             </div>
-            <section id="segundaViaBalanca" class="segunda-via-panel" hidden aria-label="Segunda via da Guia digital">
-              <h4>Segunda via da Guia digital</h4>
-              <p id="segundaViaBalancaStatus" class="muted">Após gerar a Guia, a segunda via ficará vinculada à Balança e será assinada somente pelo Almoxarifado.</p>
-              <input type="hidden" id="destinatarioSegundaVia" value="Balança / Conferência" />
-              <button type="button" class="btn btn-secondary" id="enviarSegundaVia" disabled>Registrar segunda via para a Balança</button>
-            </section>
           </form>
         </div>
       </div>
       <section class="card balanca-assinadas-card" aria-labelledby="tituloGuiasAssinadasBalanca">
-        <h3 id="tituloGuiasAssinadasBalanca">Guias assinadas recebidas</h3>
-        <p class="muted">Acompanhe as Guias enviadas pelo Almoxarifado. A confirmação da Balança registra o recebimento sem lançar estoque novamente.</p>
-        <div class="btn-row status-tabs" role="tablist" aria-label="Guias recebidas e histórico da Balança">
-          <button type="button" role="tab" class="btn btn-secondary" id="abaBalancaRecebidas" aria-controls="painelBalancaRecebidas" aria-selected="true" aria-pressed="true">Recebidas</button>
-          <button type="button" role="tab" class="btn btn-secondary" id="abaBalancaHistorico" aria-controls="painelBalancaHistorico" aria-selected="false" aria-pressed="false">Histórico</button>
+        <h3 id="tituloGuiasAssinadasBalanca">Arquivo da 1ª via · Balança</h3>
+        <p class="muted">A Balança gera a 1ª via. Após a conferência item a item, consulte aqui a 2ª via assinada pelo Almoxarifado, por número da Guia ou NF.</p>
+        <div class="btn-row status-tabs" role="tablist" aria-label="Arquivo de vias assinadas da Balança">
+          <button type="button" role="tab" class="btn btn-secondary" id="abaBalancaRecebidas" aria-controls="painelBalancaRecebidas" aria-selected="true" aria-pressed="true">Arquivo recente</button>
+          <button type="button" role="tab" class="btn btn-secondary" id="abaBalancaHistorico" aria-controls="painelBalancaHistorico" aria-selected="false" aria-pressed="false">Pesquisar arquivo</button>
         </div>
         <section id="painelBalancaRecebidas" role="tabpanel" aria-labelledby="abaBalancaRecebidas">
-          <h4>Guias assinadas recebidas</h4>
+          <h4>Vias assinadas arquivadas</h4>
           <p id="statusBalancaRecebidas" class="muted" role="status"></p>
           <div id="listaBalancaRecebidas" class="list-stack"></div>
         </section>
         <section id="painelBalancaHistorico" role="tabpanel" aria-labelledby="abaBalancaHistorico" hidden>
-          <h4>Histórico de Guias da Balança</h4>
+          <h4>Pesquisar arquivo por Guia ou NF</h4>
           <form id="formHistoricoBalanca">
             <label>Número da Guia ou NF
               <input type="search" id="buscaHistoricoBalanca" placeholder="GUIA-001 ou NF-2026-001" autocomplete="off" />
@@ -146,31 +140,8 @@
       </section>
     </section>
 
-    <section id="tab-guias-segunda" class="panel" aria-labelledby="tituloGuiasSegunda">
-      <h2 id="tituloGuiasSegunda" tabindex="-1">2ª via · Balança</h2>
-      <div class="card">
-        <p class="muted">A Balança recebe a mesma Guia de Entrada após a conferência e a assinatura do Almoxarifado. A cópia recebida mantém o número original e as assinaturas registradas; confirmar o recebimento não lança estoque novamente.</p>
-        <form id="formConsultaSegundasVias">
-          <div class="row-2">
-            <label>Guia ou nota fiscal
-              <input type="search" id="consultaSegundaViaBusca" placeholder="GUIA-001 ou NF-2026-001" autocomplete="off" />
-            </label>
-            <label>Transportadora
-              <input type="search" id="consultaSegundaViaTransportadora" placeholder="Ex.: Transportadora Aurora" autocomplete="off" />
-            </label>
-          </div>
-          <div class="btn-row">
-            <button type="submit" class="btn btn-primary">Consultar 2ª via</button>
-            <button type="reset" class="btn btn-secondary">Limpar</button>
-          </div>
-        </form>
-        <p id="statusConsultaSegundasVias" role="status"></p>
-        <div id="listaSegundasVias" class="list-stack"></div>
-      </div>
-    </section>
-
     <section id="tab-guias" class="panel" aria-labelledby="tituloGuias">
-      <h2 id="tituloGuias" tabindex="-1">Guias de Entrada</h2>
+      <h2 id="tituloGuias" tabindex="-1">2ª via · Almoxarifado</h2>
       <div class="btn-row status-tabs" id="modosGuias" role="tablist" aria-label="Áreas de Guias de Entrada">
         <button type="button" role="tab" class="btn btn-secondary" id="mostrarGuiasAbertas" aria-controls="cardGuiasAbertas" aria-selected="true" aria-pressed="true">Guias em aberto</button>
         <button type="button" role="tab" class="btn btn-secondary" id="mostrarGuiasEntregues" aria-controls="historicoGuiasCard" aria-selected="false" aria-pressed="false">Guias entregues</button>
@@ -195,7 +166,7 @@
       </div>
       <div class="card" id="historicoGuiasCard" role="tabpanel" aria-labelledby="mostrarGuiasEntregues">
         <h3>Guias entregues</h3>
-        <p class="muted">Separe as guias por situação. Guias em aberto podem ser recebidas e assinadas; guias entregues ficam apenas para consulta.</p>
+        <p class="muted">Esta é a 2ª via operacional do Almoxarifado: confira cada material, assine e finalize; depois registre as entregas por solicitante.</p>
         <form id="formHistoricoGuias">
           <div class="row-2">
             <label>Número da guia ou NF
