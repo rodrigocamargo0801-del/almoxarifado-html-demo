@@ -2265,12 +2265,95 @@ document.addEventListener("keydown", (evento) => {
   }
 });
 
+
+// Reabre somente requisições totalmente entregues para repetir o fluxo.
+// A operação ocorre na DEMO local quando o usuário abre o link de reset.
+function resetarRequisicoesEntreguesParaRefazer(atual) {
+  atual.requisicoes = atual.requisicoes || [];
+  atual.requisicoes = atual.requisicoes.map((registro) => Array.isArray(registro.itens) ? registro : requisicaoComItens(registro));
+  const requisicoes = atual.requisicoes;
+  const alvos = requisicoes.filter((registro) => {
+    const req = requisicaoComItens(registro);
+    return !req.excluida && req.itens.length > 0 &&
+      req.itens.every((item) => {
+        const solicitada = Number(item.qtdSolicitada ?? item.quantidade ?? 0);
+        const entregue = Number(item.qtdEntregue || 0);
+        const cancelada = Number(item.qtdCancelada || 0);
+        return solicitada > 0 && entregue >= solicitada && cancelada === 0;
+      });
+  });
+  if (!alvos.length) return { estado: atual, quantidade: 0 };
+
+  const ids = new Set(alvos.map((req) => req.id));
+  const totais = new Map();
+  for (const req of alvos) {
+    for (const item of req.itens) {
+      const qtd = Number(item.qtdEntregue || 0);
+      if (qtd > 0) totais.set(item.material, (totais.get(item.material) || 0) + qtd);
+    }
+  }
+  for (const codigo of totais.keys()) {
+    if (!atual.materiais.some((registro) => registro.codigo === codigo)) {
+      return { erro: "Material " + codigo + " não encontrado; nenhum reset foi gravado." };
+    }
+  }
+  for (const req of alvos) {
+    for (const item of req.itens) {
+      item.qtdEntregue = 0;
+      item.qtdCancelada = 0;
+    }
+    req.assinaturas = [];
+    req.entregas = [];
+    req.historico = [];
+    req.reiniciarPassoApasso = true;
+    req.revisao = Math.max(1, Number(req.revisao) || 1) + 1;
+    req.versao = (Number(req.versao) || 0) + 1;
+    req.status = "Aguardando assinaturas";
+    delete req.finalizadaEm;
+    delete req.assinaturasPreservadasSemNovaAprovacao;
+  }
+  for (const [codigo, qtd] of totais) {
+    const material = atual.materiais.find((registro) => registro.codigo === codigo);
+    material.saldo = Number(material.saldo || 0) + qtd;
+    material.reservado = Number(material.reservado || 0) + qtd;
+  }
+  atual.movimentacoes = (atual.movimentacoes || []).filter((movimento) => !ids.has(movimento.origem));
+  return { estado: atual, quantidade: alvos.length };
+}
+
+let avisoResetRequisicoes = null;
+const urlResetRequisicoes = new URL(window.location.href);
+if (urlResetRequisicoes.searchParams.get("resetReq") === "entregues-v1") {
+  try {
+    const resultado = resetarRequisicoesEntreguesParaRefazer(state);
+    if (resultado.erro) throw new Error(resultado.erro);
+    if (resultado.quantidade) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(resultado.estado));
+      state = resultado.estado;
+      avisoResetRequisicoes = resultado.quantidade + " requisição(ões) entregues reabertas para refazer o passo a passo. Entregas, assinaturas, histórico e movimentos anteriores foram limpos; saldo e reserva foram restaurados.";
+    } else {
+      avisoResetRequisicoes = "Não havia requisições totalmente entregues para resetar nesta cópia local.";
+    }
+    urlResetRequisicoes.searchParams.delete("resetReq");
+    window.history.replaceState(null, "", urlResetRequisicoes);
+  } catch (erroReset) {
+    avisoResetRequisicoes = "Não foi possível resetar as requisições: " + erroReset.message;
+  }
+}
+
 // A Balança começa vazia: o operador abre um pedido e seleciona os itens.
 novaLinhaReq();
 renderAll();
 const abaInicial = new URLSearchParams(window.location.search).get("aba");
 if (["inicio", "balanca", "guias", "testes", "requisicoes", "movimentacoes", "inventario", "backup"].includes(abaInicial)) {
   switchTab(abaInicial);
+}
+const modoInicialRequisicao = new URLSearchParams(window.location.search).get("reqView");
+if (abaInicial === "requisicoes" && modoInicialRequisicao === "entregar") {
+  setRequisitionMode("entregar");
+}
+if (avisoResetRequisicoes) {
+  showAlert(avisoResetRequisicoes, avisoResetRequisicoes.startsWith("Não foi possível") ? "err" : "info");
 }
 
 

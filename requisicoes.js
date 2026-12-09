@@ -201,7 +201,7 @@ function mostrarVistaReq(vista) {
   vistaReq = vista;
   formReq.hidden = vista !== "cadastro";
   painelReservaMB21?.closest(".reserva-mb21")?.toggleAttribute("hidden", vista !== "cadastro");
-  listaReq.hidden = vista !== "abertas";
+  listaReq.hidden = !["abertas", "entregar"].includes(vista);
   const historicoCard = document.getElementById("historicoRequisicoesCard");
   if (historicoCard) historicoCard.hidden = vista !== "historico";
   for (const botao of document.querySelectorAll("[data-vista-req]")) {
@@ -676,7 +676,7 @@ function renderHistoricoReq(req) {
 
 function renderRequisicoes() {
   const documentos = state.requisicoes.map(requisicaoComItens)
-    .filter((req) => vistaReq === "abertas" ? reqEmAberto(req) : !reqEmAberto(req))
+    .filter((req) => vistaReq === "historico" ? !reqEmAberto(req) : vistaReq === "entregar" ? reqEmAberto(req) && req.reiniciarPassoApasso === true : reqEmAberto(req) && !req.reiniciarPassoApasso)
     .filter((req) => requisicaoCorrespondenteBusca(req));
   listaReq.innerHTML = documentos.map((req) => {
     const editavel = reqEmAberto(req) && podeOperarRequisicao();
