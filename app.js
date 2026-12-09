@@ -1036,7 +1036,7 @@ function renderBalancaGuiasAssinadas(vista = vistaBalancaGuias) {
     pill.textContent = "Conferência assinada · Arquivada";
     topo.append(numero, pill);
     const detalhe = document.createElement("p");
-    detalhe.textContent = `2ª via conferida pelo Almoxarifado e recebida no arquivo da Balança em ${envio.enviadaEm}. ${transportadoraDaGuia(guia) || "Transportadora não informada"}`;
+    detalhe.textContent = `Cópia integral da Guia recebida no arquivo da Balança em ${envio.enviadaEm}. ${transportadoraDaGuia(guia) || "Transportadora não informada"}`;
     card.append(topo, detalhe);
     card.append(renderizarViaAssinadaBalanca(guia));
     const eventos = document.createElement("p");
@@ -1324,20 +1324,31 @@ function renderizarViaAssinadaBalanca(guide) {
   const painel = document.createElement("section");
   painel.className = "card via-balanca-arquivada";
   const titulo = document.createElement("h3");
-  titulo.textContent = "Via conferida e enviada à Balança";
+  titulo.textContent = "Cópia completa da Guia de entrada";
   const status = document.createElement("p");
   status.setAttribute("role", "status");
   status.textContent = copia
-    ? `Enviada pelo Almoxarifado em ${guide.envioBalanca.enviadaEm}. Esta cópia fica disponível no arquivo da Balança.`
+    ? `Via assinada enviada pelo Almoxarifado em ${guide.envioBalanca.enviadaEm}. Esta é a cópia integral arquivada na Balança.`
     : "A via assinada aparecerá aqui depois que o Almoxarifado concluir a conferência e enviar.";
   painel.append(titulo, status);
   if (!copia) return painel;
 
-  // A via enviada precisa reproduzir a Guia completa, não apenas as rubricas.
-  // O snapshot arquivado preserva os dados como estavam na conferência.
+  // A via da Balança espelha a apresentação da Guia de entrada: cabeçalho,
+  // resumo, legenda, materiais, imagens, estados e assinaturas da conferência.
+  // O snapshot mantém os valores como estavam quando a via foi enviada.
+  const cabecalho = document.createElement("div");
+  cabecalho.className = "gd-layout via-balanca-copia";
+  const tituloGuia = document.createElement("strong");
+  tituloGuia.className = "gd-title";
+  tituloGuia.textContent = `Detalhe da ${copia.id || guide.id}`;
+  const resumo = document.createElement("p");
+  resumo.className = "gd-summary";
+  resumo.textContent = `NF: ${copia.nf || guide.nf || "Não informada"} · Fornecedor: ${copia.fornecedor || "Sem registro"} · Transportadora: ${transportadoraDaGuia(copia) || transportadoraDaGuia(guide) || "Não informada"}`;
+  cabecalho.append(tituloGuia, resumo);
+
   const dados = document.createElement("dl");
   dados.className = "via-balanca-dados-guia";
-  const valorFiscal = (ok) => ok ? "Registrado" : "Pendente";
+  const valorFiscal = (ok) => ok ? "Sim" : "Não";
   const campos = [
     ["Número da Guia", copia.id || guide.id],
     ["Número do pedido", copia.pedidoNumero || copia.numeroPedido || "Não informado"],
@@ -1361,33 +1372,62 @@ function renderizarViaAssinadaBalanca(guide) {
     definicao.textContent = String(conteudo);
     dados.append(termo, definicao);
   }
-  painel.append(dados);
-  const tituloItens = document.createElement("h4");
-  tituloItens.textContent = "Materiais da Guia";
-  painel.append(tituloItens);
+  cabecalho.append(dados);
+  const legenda = document.createElement("p");
+  legenda.className = "guia-legenda-estados";
+  legenda.innerHTML = '<span class="estado-chave estado-chave-pendente">Pendente</span> <span class="estado-chave estado-chave-entregue">Conferido</span>';
+  cabecalho.append(legenda);
+  const listaItens = document.createElement("ul");
+  listaItens.className = "guia-itens gd-items";
   for (const item of itensDaGuia(copia)) {
-    const linha = document.createElement("article");
-    linha.className = "registro-assinatura assinatura-por-item";
-    const material = document.createElement("strong");
+    const linha = document.createElement("li");
+    const conferido = assinaturaValidaParaEnvio(item.assinaturas?.almoxarifeConferencia);
+    linha.className = conferido ? "guia-item entregue" : "guia-item pendente";
+    const espaco = document.createElement("span");
+    espaco.className = "guia-item-selecionar-vazio";
+    espaco.setAttribute("aria-hidden", "true");
     const cadastro = cadastroMateriaisDemo.get(item.material);
     const nomeMaterial = cadastro?.nome || state.materiais.find(material => material.codigo === item.material)?.nome;
-    material.textContent = `${item.material}${nomeMaterial ? ` — ${nomeMaterial}` : ""} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
-    const detalhesItem = document.createElement("p");
-    detalhesItem.textContent = `Setor: ${item.setor || cadastro?.setor || "Não informado"} · Recebido em: ${dataRecebimentoAlmoxarifado(copia, item) || "Não informado"}`;
+    const fotoWrap = document.createElement("span");
+    fotoWrap.className = "guia-foto";
+    if (cadastro?.foto) {
+      const foto = document.createElement("img");
+      foto.src = cadastro.foto;
+      foto.alt = `Imagem demonstrativa de ${nomeMaterial || item.material}`;
+      fotoWrap.append(foto);
+    } else fotoWrap.textContent = "Foto pendente";
+    const descricao = document.createElement("span");
+    descricao.className = "guia-item-descricao";
+    const almoxarifado = /almoxarifado/i.test(item.solicitante || "");
+    descricao.textContent = [item.material, nomeMaterial].filter(Boolean).join(" — ") +
+      (almoxarifado ? ` · Endereço: ${enderecoEstoque(item.material)} · QR: ${qrEstoque(item.material)}` : "") +
+      ` · Qtd: ${item.qtd} · Solicitante: ${item.solicitante || "Não informado"}` +
+      (item.setor ? ` · Setor: ${item.setor}` : "");
+    const estado = document.createElement("span");
+    estado.className = conferido ? "estado-item entregue" : "estado-item pendente";
+    estado.textContent = conferido ? "Conferido pelo Almoxarifado" : "Conferência pendente";
+    linha.append(espaco, fotoWrap, descricao, estado);
+
     const assinatura = item.assinaturas?.almoxarifeConferencia;
-    const detalhe = document.createElement("p");
+    const assinaturas = document.createElement("div");
+    assinaturas.className = "guia-item-assinaturas";
+    assinaturas.setAttribute("aria-label", "Assinatura do Almoxarifado na conferência da Guia");
+    const detalhe = document.createElement("span");
     detalhe.textContent = assinatura
-      ? `Conferido e assinado por ${assinatura.nome || "Almoxarifado"} · RE ${assinatura.re || "não informado"} · ${assinatura.data || ""}`
+      ? `Almoxarifado: ${assinatura.nome || "não informado"} · RE ${assinatura.re || "não informado"} · ${assinatura.data || ""} · Recebido em ${dataRecebimentoAlmoxarifado(copia, item) || "não informado"}`
       : "Assinatura da conferência não localizada nesta cópia.";
-    linha.append(material, detalhesItem, detalhe);
+    assinaturas.append(detalhe);
     if (assinatura?.imagem && window.assinaturaTemDesenho?.(assinatura)) {
       const imagem = document.createElement("img");
       imagem.src = assinatura.imagem;
-      imagem.alt = `Assinatura do Almoxarifado para o material ${item.material}`;
-      linha.append(imagem);
+      imagem.alt = `Assinatura do Almoxarifado para ${item.material}`;
+      assinaturas.append(imagem);
     }
-    painel.append(linha);
+    linha.append(assinaturas);
+    listaItens.append(linha);
   }
+  cabecalho.append(listaItens);
+  painel.append(cabecalho);
   return painel;
 }
 
