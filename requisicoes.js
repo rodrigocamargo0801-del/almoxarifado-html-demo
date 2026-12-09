@@ -704,7 +704,7 @@ function renderRequisicoes() {
       '<div class="req-gd-heading"><div><small>PEDIDO</small><strong>' + htmlText(req.id) + '</strong><span>' + htmlText(req.solicitante || "Não informado") + '</span></div><span class="pill">' + htmlText(situacao) + '</span></div>' +
       '<p class="muted req-gd-revisao">' + htmlText(descreverSolicitanteReq(req)) + ' · Revisão ' + htmlText(req.revisao) + '</p>' +
       (req.obs ? '<p class="muted">Observação: ' + htmlText(req.obs) + '</p>' : '') +
-      '<div class="req-gd-corpo"><section>' + renderItensRequisicao(req, editavel) + (reqTemAssinaturaPreservada(req) ? '<p class="muted">Assinaturas preservadas da revisão anterior; não representam aprovação dos dados editados.</p>' : '<p class="muted">Assinaturas simuladas da revisão atual</p>') + '</section><aside class="req-gd-acoes"><div class="req-gd-action-title">Assinaturas</div><div class="btn-row req-gd-signs">' + botoesAssinar + '</div>' + acoes + '<span class="req-gd-state">' + htmlText(situacao) + '</span></aside></div>' + renderHistoricoReq(req) + '</article>';
+      '<div class="req-gd-corpo"><section>' + renderItensRequisicao(req, editavel) + (reqTemAssinaturaPreservada(req) ? '<p class="muted">Assinaturas preservadas da revisão anterior; não representam aprovação dos dados editados.</p>' : '<p class="muted">Assinaturas simuladas da revisão atual</p>') + '</section><aside class="req-gd-acoes"><div class="req-gd-action-title">Assinaturas</div><div class="btn-row req-gd-signs">' + botoesAssinar + '</div>' + acoes + '<span class="req-gd-state">' + htmlText(situacao) + '</span></aside></div></article>';
   }).join("") || '<p class="muted">Nenhuma requisição nesta lista.</p>';
 }
 
