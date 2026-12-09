@@ -586,7 +586,7 @@ img { max-width: 100%; height: auto; }
 @media (max-width:720px) { .gd-layout > .gd-items .guia-item { grid-template-columns:1.5rem 4.8rem minmax(0,1fr); } .req-gd-corpo .guia-item { grid-template-columns:4.8rem minmax(0,1fr); } .gd-layout > .gd-items .guia-foto, .req-gd-corpo .guia-foto { width:4.8rem; height:4.8rem; } .gd-layout > .gd-items .estado-item { grid-column:3; justify-self:start; } .gd-layout > .gd-items .btn-confirmar-recebimento-item { grid-column:1 / -1; grid-row:auto; justify-self:stretch; width:100%; min-width:0; min-height:2.75rem; white-space:normal; word-break:normal; overflow-wrap:normal; writing-mode:horizontal-tb; } .gd-layout > .gd-items .guia-item-assinaturas { grid-column:3; } .req-gd-corpo .estado-item { grid-column:2; justify-self:start; } .req-gd-corpo { grid-template-columns:1fr; } .req-gd-footer { flex-wrap:wrap; } }
 
 /* No celular, flex-wrap evita que o botão seja comprimido pela grade de cinco colunas. */
-@media (max-width:720px) {
+@media (max-width:1024px) {
   .gd-layout > .gd-items .guia-item {
     display:flex;
     flex-wrap:wrap;
@@ -613,8 +613,8 @@ img { max-width: 100%; height: auto; }
     white-space:normal;
     word-break:normal;
     overflow-wrap:anywhere;
-    writing-mode:horizontal-tb;
-    text-orientation:mixed;
+    writing-mode:horizontal-tb !important;
+    text-orientation:mixed !important;
     text-align:center;
   }
   .gd-layout > .gd-items .guia-item-assinaturas { flex:1 1 100%; min-width:0; }
