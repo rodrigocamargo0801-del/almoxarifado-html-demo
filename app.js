@@ -4,22 +4,22 @@ const SNAPSHOT_KEY = STORAGE_KEY + "_snapshot";
 // O catálogo acompanha o ZIP e também atende às guias salvas nas versões anteriores.
 const cadastroMateriaisDemo = new Map([
   ["10001", { nome: "Luva Nitrílica ", setor: "Almoxarifado", endereco: "Corredor A · Estante 02 · Nível 3 · Caixa 04", qr: "QR-ALM-10001", foto: "assets/10001-luva-nitrilica-v2.png", validade: "2027-01-20" }],
-  ["10002", { nome: "Óculos de Proteção", setor: "Almoxarifado", endereco: "Corredor B · Estante 01 · Nível 2 · Caixa 07", qr: "QR-ALM-10002", foto: "assets/10002-oculos-protecao-v2.png", validade: "2026-12-20" }],
-  ["10003", { nome: "Parafuso Inox M8 ", setor: "Almoxarifado", endereco: "Corredor C · Gaveta 12 · Divisória 05", qr: "QR-ALM-10003", foto: "assets/10003-parafuso-inox-v2.png", validade: "2027-03-15" }]
+  ["10002", { nome: "Óculos de Proteção", setor: "Almoxarifado", endereco: "Corredor B · Estante 01 · Nível 2 · Caixa 07", qr: "QR-ALM-10002", foto: "assets/10002-oculos-protecao-v2.png", validadeIndeterminada: true }],
+  ["10003", { nome: "Parafuso Inox M8 ", setor: "Almoxarifado", endereco: "Corredor C · Gaveta 12 · Divisória 05", qr: "QR-ALM-10003", foto: "assets/10003-parafuso-inox-v2.png", validadeIndeterminada: true }]
 ]);
 
 [
-  ["10004", { nome: "Papel A4 75 g", setor: "Administrativo", foto: "assets/10004-papel-a4-v2.png" }],
-  ["10005", { nome: "Caneta Esferográfica Azul", setor: "Administrativo", foto: "assets/10005-caneta-azul-v2.png", validade: "2026-01-15" }],
-  ["10006", { nome: "Fita Isolante 20 m", setor: "Manutenção", endereco: "Corredor E · Estante 02 · Nível 2 · Caixa 06", qr: "QR-ALM-10006", foto: "assets/10006-fita-isolante-v2.png?v=catalogo-20261206" }],
-  ["10007", { nome: "Chave Phillips PH2", setor: "Manutenção", endereco: "Corredor E · Painel 01 · Gancho 08", qr: "QR-ALM-10007", foto: "assets/10007-chave-phillips-v2.png?v=catalogo-20261206" }],
+  ["10004", { nome: "Papel A4 75 g", setor: "Administrativo", foto: "assets/10004-papel-a4-v2.png", validadeIndeterminada: true }],
+  ["10005", { nome: "Caneta Esferográfica Azul", setor: "Administrativo", foto: "assets/10005-caneta-azul-v2.png", validadeIndeterminada: true }],
+  ["10006", { nome: "Fita Isolante 20 m", setor: "Manutenção", endereco: "Corredor E · Estante 02 · Nível 2 · Caixa 06", qr: "QR-ALM-10006", foto: "assets/10006-fita-isolante-v2.png?v=catalogo-20261206", validadeIndeterminada: true }],
+  ["10007", { nome: "Chave Phillips PH2", setor: "Manutenção", endereco: "Corredor E · Painel 01 · Gancho 08", qr: "QR-ALM-10007", foto: "assets/10007-chave-phillips-v2.png?v=catalogo-20261206", validadeIndeterminada: true }],
   ["10008", { nome: "Protetor Auricular Plug", setor: "Almoxarifado", endereco: "Corredor F · Estante 01 · Nível 2 · Caixa 03", qr: "QR-ALM-10008", foto: "assets/10008-protetor-auricular-v2.png?v=catalogo-20261206", validade: "2027-11-30" }],
   ["10009", { nome: "Capacete de Segurança", setor: "Almoxarifado", endereco: "Corredor F · Estante 04 · Nível 1 · Caixa 01", qr: "QR-ALM-10009", foto: "assets/10009-capacete-v2.png", validade: "2030-05-20" }],
-  ["10010", { nome: "Estilete Retrátil", setor: "Manutenção", foto: "assets/10010-estilete-v2.png" }],
-  ["10011", { nome: "Arruela Inox", setor: "Manutenção", foto: "assets/10011-arruela-v2.png", validade: "2026-06-30" }],
-  ["10012", { nome: "Porca Sextavada", setor: "Manutenção", foto: "assets/10012-porca-v2.png" }],
-  ["10013", { nome: "Furadeira sem Bateria", setor: "Manutenção", foto: "assets/10013-furadeira-v2.png" }],
-  ["10014", { nome: "Colete Refletivo", setor: "Segurança", foto: "assets/10014-colete-v2.png", validade: "2025-12-31" }]
+  ["10010", { nome: "Estilete Retrátil", setor: "Manutenção", foto: "assets/10010-estilete-v2.png", validadeIndeterminada: true }],
+  ["10011", { nome: "Arruela Inox", setor: "Manutenção", foto: "assets/10011-arruela-v2.png", validadeIndeterminada: true }],
+  ["10012", { nome: "Porca Sextavada", setor: "Manutenção", foto: "assets/10012-porca-v2.png", validadeIndeterminada: true }],
+  ["10013", { nome: "Furadeira sem Bateria", setor: "Manutenção", foto: "assets/10013-furadeira-v2.png", validadeIndeterminada: true }],
+  ["10014", { nome: "Colete Refletivo", setor: "Segurança", foto: "assets/10014-colete-v2.png", validadeIndeterminada: true }]
 ].forEach(([codigo, cadastro]) => cadastroMateriaisDemo.set(codigo, cadastro));
 
 function enderecoEstoque(codigo) {
@@ -345,12 +345,26 @@ function ampliarMassaComMateriais(atual) {
   for (const codigo of catalogo) {
     const cadastro = cadastroMateriaisDemo.get(codigo);
     const existente = atual.materiais.find((item) => item.codigo === codigo);
-    if (existente && cadastro?.validade && existente.validade !== cadastro.validade) {
+    if (existente && cadastro?.validadeIndeterminada && existente.validade) {
+      delete existente.validade;
+      existente.validadeIndeterminada = true;
+      mudou = true;
+    } else if (existente && cadastro?.validade && existente.validade !== cadastro.validade) {
       existente.validade = cadastro.validade;
+      delete existente.validadeIndeterminada;
+      mudou = true;
+    }
+    if (existente && cadastro?.validadeIndeterminada && !existente.validadeIndeterminada) {
+      existente.validadeIndeterminada = true;
       mudou = true;
     }
     if (!existente) {
-      atual.materiais.push({ codigo, saldo: 40, reservado: 0, contagemFisica: 40, validade: cadastro.validade || "", nome: cadastro.nome });
+      atual.materiais.push({
+        codigo, saldo: 40, reservado: 0, contagemFisica: 40,
+        ...(cadastro.validade ? { validade: cadastro.validade } : {}),
+        validadeIndeterminada: Boolean(cadastro.validadeIndeterminada),
+        nome: cadastro.nome
+      });
       mudou = true;
     }
   }
@@ -665,15 +679,35 @@ function renderSummary() {
     const partes = String(valor || "").split("-");
     return partes.length === 3 ? partes.reverse().join("/") : (valor || "—");
   };
-  const alertas = state.materiais.filter((m) => m.validade && m.validade <= limiteTexto);
-  document.getElementById("alertasValidade").innerHTML = alertas.length
-    ? `<h3>Validade do Almoxarifado</h3><p>${alertas.length} material(is) vencido(s) ou com vencimento nos próximos 60 dias.</p><ul>${alertas.map((m) => `<li><strong>${htmlText(m.codigo)} — ${htmlText(m.nome)}</strong>: ${m.validade < hoje ? "vencido em" : "vence em"} ${htmlText(formatarValidade(m.validade))} · saldo ${htmlText(m.saldo - m.reservado)}</li>`).join("")}</ul><button type="button" class="btn btn-secondary btn-sm" data-tab="inventario" id="abrirValidades">Ver materiais e validade</button>`
-    : `<h3>Validade do Almoxarifado</h3><p>Nenhum material vence nos próximos 60 dias.</p>`;
+  const temValidadeDefinida = (material) => Boolean(material.validade) && !material.validadeIndeterminada;
+  const indeterminados = state.materiais.filter((material) => !temValidadeDefinida(material));
+  const comValidade = state.materiais.filter(temValidadeDefinida);
+  const vencidos = comValidade.filter((material) => material.validade < hoje).sort((a,b) => a.validade.localeCompare(b.validade));
+  const proximos = comValidade.filter((material) => material.validade >= hoje && material.validade <= limiteTexto).sort((a,b) => a.validade.localeCompare(b.validade));
+  const validos = comValidade.filter((material) => material.validade > limiteTexto).sort((a,b) => a.validade.localeCompare(b.validade));
+  const listarMateriais = (lista, status) => lista.length
+    ? `<ul class="validade-lista">${lista.map((material) => `<li><strong>${htmlText(material.codigo)} — ${htmlText(material.nome)}</strong>: ${status(material)} · saldo ${htmlText(material.saldo - material.reservado)}</li>`).join("")}</ul>`
+    : '<p class="muted">Nenhum produto nesta categoria.</p>';
+  document.getElementById("alertasValidade").innerHTML = `
+    <h3>Validade do Almoxarifado</h3>
+    <p>Resumo por data cadastrada. Itens sem prazo confirmado aparecem como <strong>Indeterminada</strong> e não geram alertas de vencimento.</p>
+    <div class="validade-resumo-grid" aria-label="Resumo de validade">
+      <div class="validade-resumo-item vencido"><strong>${vencidos.length}</strong><span>Vencidos</span></div>
+      <div class="validade-resumo-item proximo"><strong>${proximos.length}</strong><span>Vencem em até 60 dias</span></div>
+      <div class="validade-resumo-item valido"><strong>${validos.length}</strong><span>Validade acima de 60 dias</span></div>
+      <div class="validade-resumo-item indeterminado"><strong>${indeterminados.length}</strong><span>Validade indeterminada</span></div>
+    </div>
+    <div class="validade-dashboard-grupos">
+      <section><h4>Vencidos</h4>${listarMateriais(vencidos, (material) => `vencido em ${htmlText(formatarValidade(material.validade))}`)}</section>
+      <section><h4>Próximos 60 dias</h4>${listarMateriais(proximos, (material) => `vence em ${htmlText(formatarValidade(material.validade))}`)}</section>
+      <details><summary>Validade indeterminada (${indeterminados.length})</summary>${listarMateriais(indeterminados, () => "sem prazo confirmado no cadastro")}</details>
+      <details><summary>Validade acima de 60 dias (${validos.length})</summary>${listarMateriais(validos, (material) => `vence em ${htmlText(formatarValidade(material.validade))}`)}</details>
+    </div>
+    <p class="muted validade-nota">Confirme a validade do lote na embalagem ou com o fabricante antes de cadastrar uma data. As datas existentes nesta DEMO são ilustrativas.</p>
+    <button type="button" class="btn btn-secondary btn-sm" data-tab="inventario" id="abrirValidades">Ver materiais e validade</button>
+  `;
   document.getElementById("abrirValidades")?.addEventListener("click", () => switchTab("inventario"));
 
-  const vencidos = state.materiais
-    .filter((material) => { const data = Date.parse(`${material.validade || ""}T00:00:00Z`); return Number.isFinite(data) && data < Date.parse(`${hoje}T00:00:00Z`); })
-    .sort((a, b) => a.validade.localeCompare(b.validade));
   const painelVencidos = document.getElementById("produtosVencidosDashboard");
   painelVencidos.innerHTML = `<div class="produtos-vencidos-topo"><div><h3 id="tituloProdutosVencidos">Produtos vencidos</h3><p class="muted">${vencidos.length} produto(s) com validade anterior a ${htmlText(formatarValidade(hoje))}.</p></div><button type="button" class="btn btn-secondary btn-sm" id="abrirProdutosVencidos" data-tab="inventario">Ver inventário</button></div>` +
     (vencidos.length
@@ -2164,7 +2198,8 @@ function renderInventario() {
       const hoje = new Date().toISOString().slice(0, 10);
       const limite = new Date(); limite.setDate(limite.getDate() + 60);
       const limiteTexto = limite.toISOString().slice(0, 10);
-      const validadeStatus = !m.validade ? "Sem validade cadastrada" : m.validade < hoje ? "Vencido" : m.validade <= limiteTexto ? "Vence em até 60 dias" : "Válido";
+      const validadeStatus = m.validadeIndeterminada || !m.validade ? "Indeterminada" : m.validade < hoje ? "Vencido" : m.validade <= limiteTexto ? "Vence em até 60 dias" : "Válido";
+      const validadeExibicao = m.validadeIndeterminada || !m.validade ? "Indeterminada" : m.validade;
       const status = diff === 0
         ? `<span class="pill ok">Igual</span>`
         : `<span class="pill err">Divergência (${diff > 0 ? "+" : ""}${diff})</span>`;
@@ -2175,7 +2210,7 @@ function renderInventario() {
           <td>${htmlText(m.saldo)}</td>
           <td>${htmlText(m.reservado)}</td>
           <td>${m.saldo - m.reservado}</td>
-          <td>${htmlText(m.validade || "—")} · <span class="pill ${validadeStatus === "Válido" ? "ok" : "warn"}">${htmlText(validadeStatus)}</span></td>
+          <td>${htmlText(validadeExibicao)} · <span class="pill ${validadeStatus === "Válido" ? "ok" : validadeStatus === "Indeterminada" ? "muted" : "warn"}">${htmlText(validadeStatus)}</span></td>
           <td><input type="number" min="0" value="${htmlText(m.contagemFisica)}" style="width:90px" step="1" data-contagem="${htmlText(m.codigo)}" aria-label="Contagem física de ${htmlText(m.codigo)}" /></td>
           <td>${status}</td>
         </tr>
