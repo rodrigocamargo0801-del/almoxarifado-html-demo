@@ -3,7 +3,7 @@ const SNAPSHOT_KEY = STORAGE_KEY + "_snapshot";
 
 // O catálogo acompanha o ZIP e também atende às guias salvas nas versões anteriores.
 const cadastroMateriaisDemo = new Map([
-  ["10001", { nome: "Luva Nitrílica ", setor: "Almoxarifado", endereco: "Corredor A · Estante 02 · Nível 3 · Caixa 04", qr: "QR-ALM-10001", foto: "assets/10001-luva-nitrilica-v2.png", validade: "2027-01-20" }],
+  ["10001", { nome: "Luva Nitrílica ", setor: "Almoxarifado", endereco: "Corredor A · Estante 02 · Nível 3 · Caixa 04", qr: "QR-ALM-10001", foto: "assets/10001-luva-nitrilica-v2.png", validadeIndeterminada: true }],
   ["10002", { nome: "Óculos de Proteção", setor: "Almoxarifado", endereco: "Corredor B · Estante 01 · Nível 2 · Caixa 07", qr: "QR-ALM-10002", foto: "assets/10002-oculos-protecao-v2.png", validadeIndeterminada: true }],
   ["10003", { nome: "Parafuso Inox M8 ", setor: "Almoxarifado", endereco: "Corredor C · Gaveta 12 · Divisória 05", qr: "QR-ALM-10003", foto: "assets/10003-parafuso-inox-v2.png", validadeIndeterminada: true }]
 ]);
@@ -13,8 +13,8 @@ const cadastroMateriaisDemo = new Map([
   ["10005", { nome: "Caneta Esferográfica Azul", setor: "Administrativo", foto: "assets/10005-caneta-azul-v2.png", validadeIndeterminada: true }],
   ["10006", { nome: "Fita Isolante 20 m", setor: "Manutenção", endereco: "Corredor E · Estante 02 · Nível 2 · Caixa 06", qr: "QR-ALM-10006", foto: "assets/10006-fita-isolante-v2.png?v=catalogo-20261206", validadeIndeterminada: true }],
   ["10007", { nome: "Chave Phillips PH2", setor: "Manutenção", endereco: "Corredor E · Painel 01 · Gancho 08", qr: "QR-ALM-10007", foto: "assets/10007-chave-phillips-v2.png?v=catalogo-20261206", validadeIndeterminada: true }],
-  ["10008", { nome: "Protetor Auricular Plug", setor: "Almoxarifado", endereco: "Corredor F · Estante 01 · Nível 2 · Caixa 03", qr: "QR-ALM-10008", foto: "assets/10008-protetor-auricular-v2.png?v=catalogo-20261206", validade: "2027-11-30" }],
-  ["10009", { nome: "Capacete de Segurança", setor: "Almoxarifado", endereco: "Corredor F · Estante 04 · Nível 1 · Caixa 01", qr: "QR-ALM-10009", foto: "assets/10009-capacete-v2.png", validade: "2030-05-20" }],
+  ["10008", { nome: "Protetor Auricular Plug", setor: "Almoxarifado", endereco: "Corredor F · Estante 01 · Nível 2 · Caixa 03", qr: "QR-ALM-10008", foto: "assets/10008-protetor-auricular-v2.png?v=catalogo-20261206", validadeIndeterminada: true }],
+  ["10009", { nome: "Capacete de Segurança", setor: "Almoxarifado", endereco: "Corredor F · Estante 04 · Nível 1 · Caixa 01", qr: "QR-ALM-10009", foto: "assets/10009-capacete-v2.png", validadeIndeterminada: true }],
   ["10010", { nome: "Estilete Retrátil", setor: "Manutenção", foto: "assets/10010-estilete-v2.png", validadeIndeterminada: true }],
   ["10011", { nome: "Arruela Inox", setor: "Manutenção", foto: "assets/10011-arruela-v2.png", validadeIndeterminada: true }],
   ["10012", { nome: "Porca Sextavada", setor: "Manutenção", foto: "assets/10012-porca-v2.png", validadeIndeterminada: true }],
@@ -629,6 +629,30 @@ function switchTab(tabId) {
   if (tabId === "balanca") renderBalancaGuiasAssinadas();
 }
 
+function atualizarVistaPrincipalBalanca(vista) {
+  const paineis = {
+    gerar: "painelBalancaGerar",
+    consultar: "painelBalancaConsultar",
+    arquivo: "painelBalancaArquivoPrincipal"
+  };
+  const abas = {
+    gerar: "abaBalancaGerar",
+    consultar: "abaBalancaConsultar",
+    arquivo: "abaBalancaArquivoPrincipal"
+  };
+  Object.entries(paineis).forEach(([chave, id]) => {
+    const ativo = chave === vista;
+    document.getElementById(id)?.toggleAttribute("hidden", !ativo);
+    const aba = document.getElementById(abas[chave]);
+    aba?.setAttribute("aria-selected", String(ativo));
+    aba?.setAttribute("aria-pressed", String(ativo));
+  });
+  if (vista === "arquivo") renderBalancaGuiasAssinadas();
+}
+document.getElementById("abaBalancaGerar")?.addEventListener("click", () => atualizarVistaPrincipalBalanca("gerar"));
+document.getElementById("abaBalancaConsultar")?.addEventListener("click", () => atualizarVistaPrincipalBalanca("consultar"));
+document.getElementById("abaBalancaArquivoPrincipal")?.addEventListener("click", () => atualizarVistaPrincipalBalanca("arquivo"));
+
 document.getElementById("btnGoBackup").addEventListener("click", () => switchTab("backup"));
 function iniciarRequisicao() {
   switchTab("requisicoes");
@@ -673,43 +697,15 @@ function renderSummary() {
   const agora = new Date();
   const dataLocal = (data) => `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
   const hoje = dataLocal(agora);
-  const limite = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 60);
-  const limiteTexto = dataLocal(limite);
   const formatarValidade = (valor) => {
     const partes = String(valor || "").split("-");
     return partes.length === 3 ? partes.reverse().join("/") : (valor || "—");
   };
-  const temValidadeDefinida = (material) => Boolean(material.validade) && !material.validadeIndeterminada;
-  const indeterminados = state.materiais.filter((material) => !temValidadeDefinida(material));
-  const comValidade = state.materiais.filter(temValidadeDefinida);
-  const vencidos = comValidade.filter((material) => material.validade < hoje).sort((a,b) => a.validade.localeCompare(b.validade));
-  const proximos = comValidade.filter((material) => material.validade >= hoje && material.validade <= limiteTexto).sort((a,b) => a.validade.localeCompare(b.validade));
-  const validos = comValidade.filter((material) => material.validade > limiteTexto).sort((a,b) => a.validade.localeCompare(b.validade));
-  const listarMateriais = (lista, status) => lista.length
-    ? `<ul class="validade-lista">${lista.map((material) => `<li><strong>${htmlText(material.codigo)} — ${htmlText(material.nome)}</strong>: ${status(material)} · saldo ${htmlText(material.saldo - material.reservado)}</li>`).join("")}</ul>`
-    : '<p class="muted">Nenhum produto nesta categoria.</p>';
-  document.getElementById("alertasValidade").innerHTML = `
-    <h3>Validade do Almoxarifado</h3>
-    <p>Resumo por data cadastrada. Itens sem prazo confirmado aparecem como <strong>Indeterminada</strong> e não geram alertas de vencimento.</p>
-    <div class="validade-resumo-grid" aria-label="Resumo de validade">
-      <div class="validade-resumo-item vencido"><strong>${vencidos.length}</strong><span>Vencidos</span></div>
-      <div class="validade-resumo-item proximo"><strong>${proximos.length}</strong><span>Vencem em até 60 dias</span></div>
-      <div class="validade-resumo-item valido"><strong>${validos.length}</strong><span>Validade acima de 60 dias</span></div>
-      <div class="validade-resumo-item indeterminado"><strong>${indeterminados.length}</strong><span>Validade indeterminada</span></div>
-    </div>
-    <div class="validade-dashboard-grupos">
-      <section><h4>Vencidos</h4>${listarMateriais(vencidos, (material) => `vencido em ${htmlText(formatarValidade(material.validade))}`)}</section>
-      <section><h4>Próximos 60 dias</h4>${listarMateriais(proximos, (material) => `vence em ${htmlText(formatarValidade(material.validade))}`)}</section>
-      <details><summary>Validade indeterminada (${indeterminados.length})</summary>${listarMateriais(indeterminados, () => "sem prazo confirmado no cadastro")}</details>
-      <details><summary>Validade acima de 60 dias (${validos.length})</summary>${listarMateriais(validos, (material) => `vence em ${htmlText(formatarValidade(material.validade))}`)}</details>
-    </div>
-    <p class="muted validade-nota">Confirme a validade do lote na embalagem ou com o fabricante antes de cadastrar uma data. As datas existentes nesta DEMO são ilustrativas.</p>
-    <button type="button" class="btn btn-secondary btn-sm" data-tab="inventario" id="abrirValidades">Ver materiais e validade</button>
-  `;
-  document.getElementById("abrirValidades")?.addEventListener("click", () => switchTab("inventario"));
-
+  const vencidos = state.materiais
+    .filter((material) => Boolean(material.validade) && !material.validadeIndeterminada && material.validade < hoje)
+    .sort((a,b) => a.validade.localeCompare(b.validade));
   const painelVencidos = document.getElementById("produtosVencidosDashboard");
-  painelVencidos.innerHTML = `<div class="produtos-vencidos-topo"><div><h3 id="tituloProdutosVencidos">Produtos vencidos</h3><p class="muted">${vencidos.length} produto(s) com validade anterior a ${htmlText(formatarValidade(hoje))}.</p></div><button type="button" class="btn btn-secondary btn-sm" id="abrirProdutosVencidos" data-tab="inventario">Ver inventário</button></div>` +
+  painelVencidos.innerHTML = `<div class="produtos-vencidos-topo"><div><h3 id="tituloProdutosVencidos">Produtos vencidos</h3><p class="muted">${vencidos.length} produto(s) com data confirmada de vencimento anterior a ${htmlText(formatarValidade(hoje))}. Itens sem lote/validade confirmados não entram nesta lista.</p></div><button type="button" class="btn btn-secondary btn-sm" id="abrirProdutosVencidos" data-tab="inventario">Ver inventário</button></div>` +
     (vencidos.length
       ? `<div class="produtos-vencidos-lista">${vencidos.map((material) => {
           const cadastro = cadastroMateriaisDemo.get(String(material.codigo));
