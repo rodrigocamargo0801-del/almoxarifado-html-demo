@@ -680,3 +680,8 @@ img { max-width: 100%; height: auto; }
 .validade-lista { margin:0; padding-left:1.25rem; }
 .validade-lista li { margin:.35rem 0; overflow-wrap:anywhere; }
 .validade-nota { font-size:.9rem; }
+
+/* Sub-abas da Balança */
+#tab-balanca > .status-tabs { margin: 0 0 1rem; }
+#tab-balanca [role="tabpanel"][hidden] { display: none !important; }
+#painelBalancaGerar, #painelBalancaConsultar, #painelBalancaArquivoPrincipal { margin-top: .75rem; }
