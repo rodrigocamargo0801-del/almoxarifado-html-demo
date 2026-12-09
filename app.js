@@ -1338,10 +1338,44 @@ function painelAssinaturasConferencia(guia) {
   return painel;
 }
 
+function renderizarViaAssinadaBalanca(guide) {
+  const copia = guide.envioBalanca?.guiaAssinada;
+  const painel = document.createElement("section");
+  painel.className = "card via-balanca-arquivada";
+  const titulo = document.createElement("h3");
+  titulo.textContent = "Via conferida e enviada à Balança";
+  const status = document.createElement("p");
+  status.setAttribute("role", "status");
+  status.textContent = copia
+    ? `Enviada pelo Almoxarifado em ${guide.envioBalanca.enviadaEm}. Esta cópia fica disponível no arquivo da Balança.`
+    : "A via assinada aparecerá aqui depois que o Almoxarifado concluir a conferência e enviar.";
+  painel.append(titulo, status);
+  if (!copia) return painel;
+  for (const item of itensDaGuia(copia)) {
+    const linha = document.createElement("article");
+    linha.className = "registro-assinatura assinatura-por-item";
+    const material = document.createElement("strong");
+    material.textContent = `${item.material} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
+    const assinatura = item.assinaturas?.almoxarifeConferencia;
+    const detalhe = document.createElement("p");
+    detalhe.textContent = assinatura
+      ? `Conferido e assinado por ${assinatura.nome || "Almoxarifado"} · RE ${assinatura.re || "não informado"} · ${assinatura.data || ""}`
+      : "Assinatura da conferência não localizada nesta cópia.";
+    linha.append(material, detalhe);
+    if (assinatura?.imagem && window.assinaturaTemDesenho?.(assinatura)) {
+      const imagem = document.createElement("img");
+      imagem.src = assinatura.imagem;
+      imagem.alt = `Assinatura do Almoxarifado para o material ${item.material}`;
+      linha.append(imagem);
+    }
+    painel.append(linha);
+  }
+  return painel;
+}
+
 function abrirGuia(guide, origin) {
-  // Este detalhe representa a 1ª via operacional do Almoxarifado. A marca
-  // visual de recebimento fica restrita à 2ª via/Balança; os registros e as
-  // regras de confirmação continuam sendo mantidos no estado da Guia.
+  // A primeira tela conduz conferência/assinatura e envio da cópia à Balança.
+  // A tela operacional do Almoxarifado só é liberada após esse envio.
   guideDetail.className = "detail-box gd-layout via-operacional";
   // Mantém a Guia aberta após uma assinatura: o salvamento pode atualizar
   // apenas o detalhe atual, sem reabrir a consulta e perder o filtro.
@@ -1352,6 +1386,7 @@ function abrirGuia(guide, origin) {
   // o filtro prepara os itens pendentes para a entrega.
   let selecionados = new Set();
   let primeiraRenderizacao = true;
+  let telaGuiaAtiva = guide.envioBalanca?.guiaAssinada ? "almoxarifado" : "balanca";
   const render = () => {
     const todosItens = itensDaGuia(guide);
     const conferenciaFinalizada = Boolean(guide.envioBalanca?.guiaAssinada);
@@ -1547,10 +1582,65 @@ function abrirGuia(guide, origin) {
     : itensSelecionados.length
       ? guiaParaAssinatura
       : { ...guide, __bloquearAssinaturaSemSelecao: true };
+  const abasVia = document.createElement("div");
+  abasVia.className = "btn-row status-tabs guia-vias-tabs";
+  abasVia.setAttribute("role", "tablist");
+  abasVia.setAttribute("aria-label", "Telas da Guia de entrada");
+  const botaoViaBalanca = document.createElement("button");
+  botaoViaBalanca.type = "button";
+  botaoViaBalanca.className = "btn btn-secondary";
+  botaoViaBalanca.setAttribute("role", "tab");
+  botaoViaBalanca.id = "guiaViaBalancaTab";
+  botaoViaBalanca.setAttribute("aria-controls", "guiaViaBalancaPanel");
+  botaoViaBalanca.textContent = "Via que irá para a Balança";
+  const botaoViaAlmox = document.createElement("button");
+  botaoViaAlmox.type = "button";
+  botaoViaAlmox.className = "btn btn-secondary";
+  botaoViaAlmox.setAttribute("role", "tab");
+  botaoViaAlmox.id = "guiaViaAlmoxTab";
+  botaoViaAlmox.setAttribute("aria-controls", "guiaViaAlmoxPanel");
+  botaoViaAlmox.textContent = "Via do Almoxarifado";
+  botaoViaAlmox.hidden = !conferenciaFinalizada;
+  const painelViaBalanca = document.createElement("section");
+  painelViaBalanca.setAttribute("role", "tabpanel");
+  painelViaBalanca.id = "guiaViaBalancaPanel";
+  painelViaBalanca.setAttribute("aria-labelledby", "guiaViaBalancaTab");
+  painelViaBalanca.setAttribute("aria-label", "Via que irá para a Balança");
+  painelViaBalanca.className = "guia-via-painel";
+  const painelViaAlmox = document.createElement("section");
+  painelViaAlmox.setAttribute("role", "tabpanel");
+  painelViaAlmox.id = "guiaViaAlmoxPanel";
+  painelViaAlmox.setAttribute("aria-labelledby", "guiaViaAlmoxTab");
+  painelViaAlmox.setAttribute("aria-label", "Via do Almoxarifado");
+  painelViaAlmox.className = "guia-via-painel";
+  painelViaAlmox.hidden = !conferenciaFinalizada;
+  const marcarTelaAtiva = () => {
+    const balancaAtiva = telaGuiaAtiva === "balanca" || !conferenciaFinalizada;
+    botaoViaBalanca.setAttribute("aria-selected", String(balancaAtiva));
+    botaoViaBalanca.setAttribute("aria-pressed", String(balancaAtiva));
+    botaoViaAlmox.setAttribute("aria-selected", String(!balancaAtiva));
+    botaoViaAlmox.setAttribute("aria-pressed", String(!balancaAtiva));
+    painelViaBalanca.hidden = !balancaAtiva;
+    painelViaAlmox.hidden = balancaAtiva || !conferenciaFinalizada;
+  };
+  botaoViaBalanca.addEventListener("click", () => { telaGuiaAtiva = "balanca"; marcarTelaAtiva(); });
+  botaoViaAlmox.addEventListener("click", () => {
+    if (!conferenciaFinalizada) return;
+    telaGuiaAtiva = "almoxarifado";
+    marcarTelaAtiva();
+  });
+  abasVia.append(botaoViaBalanca, botaoViaAlmox);
   const painelConferencia = !conferenciaFinalizada && vistaGuias === "abertas" ? painelAssinaturasConferencia(guide) : null;
-  guideDetail.replaceChildren(back, title, summary, filtro, legendaEstados, itens, situacao,
-    ...[painelConferencia, conferenciaFinalizada ? painelAssinaturasGuia(painelGuia) : null,
-      conferenciaFinalizada ? painelAcompanhamentoEntregasGuia(guide) : null].filter(Boolean));
+  if (conferenciaFinalizada) {
+    painelViaBalanca.append(title.cloneNode(true), summary.cloneNode(true), renderizarViaAssinadaBalanca(guide));
+    painelViaAlmox.append(title, summary, filtro, legendaEstados, itens, situacao,
+      painelAssinaturasGuia(painelGuia), painelAcompanhamentoEntregasGuia(guide));
+  } else {
+    painelViaBalanca.append(title, summary, filtro, legendaEstados, itens, situacao,
+      ...[painelConferencia].filter(Boolean));
+  }
+  marcarTelaAtiva();
+  guideDetail.replaceChildren(back, abasVia, painelViaBalanca, painelViaAlmox);
   const pendentesSelecionados = itensSelecionados.filter(item => !itemEntregaConcluida(item));
   const selecaoJaRecebida = itensSelecionados.length > 0 && pendentesSelecionados.length === 0;
   const assinaturasGuia = assinaturasDaGuia(guide);
@@ -1608,12 +1698,12 @@ function abrirGuia(guide, origin) {
         : "Conclua as assinaturas digitais do Almoxarifado e do solicitante para finalizar esta entrega.";
     finalizar.textContent = "Finalizar entrega ao solicitante e registrar saída";
     acoesEntrega.append(entregaEstado, finalizar);
-    guideDetail.append(acoesEntrega);
+    painelViaAlmox.append(acoesEntrega);
   }
   if (!guide.itens && !state.movimentacoes.some((m) => m.tipo === "ENTRADA" && m.origem === guide.id)) {
     const aviso = document.createElement("p");
     aviso.textContent = "Guia de versão anterior sem entrada registrada. Para lançar o item, salve novamente a mesma NF na Balança.";
-    guideDetail.append(aviso);
+    painelViaBalanca.append(aviso);
   }
   // O recebimento é confirmado individualmente na linha de cada material.
   if (!guide.miroOk) {
@@ -1630,7 +1720,7 @@ function abrirGuia(guide, origin) {
       botao.addEventListener("click", () => registrarEtapaFiscal(guide.id, etapa, botao));
       fiscal.append(botao);
     }
-    guideDetail.append(fiscal);
+    painelViaBalanca.append(fiscal);
   }
   guideDetail.hidden = false;
    if (primeiraRenderizacao) {
