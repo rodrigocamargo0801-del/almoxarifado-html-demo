@@ -348,7 +348,7 @@ formReq.addEventListener("submit", async (event) => {
     document.getElementById("reqObs").value = "";
     linhasReq.replaceChildren();
     novaLinhaReq();
-    mostrarVistaReq("abertas");
+    mostrarVistaReq("entregar");
     localizarRequisicao(resultado.id)?.focus();
     showAlert("Requisição " + resultado.id + " cadastrada. Quantidades reservadas.", "ok");
   } finally {
@@ -571,7 +571,7 @@ listaReq.addEventListener("click", async (event) => {
   const card = botao?.closest("[data-requisicao-id]");
   if (!card || botao.disabled) return;
   if (botao.dataset.acaoReq === "consultar") {
-    window.abrirConsultaRequisicao?.(card.dataset.requisicaoId, "abertas");
+    window.abrirConsultaRequisicao?.(card.dataset.requisicaoId, "entregar");
     return;
   }
   if (!podeOperarRequisicao()) return;
@@ -622,7 +622,7 @@ function localizarRequisicao(id) {
 function abrirOrigemRequisicao(id) {
   const req = state.requisicoes.find((r) => r.id === id);
   if (!req) return;
-  mostrarVistaReq(reqEmAberto(requisicaoComItens(req)) ? "abertas" : "historico");
+  mostrarVistaReq(reqEmAberto(requisicaoComItens(req)) ? "entregar" : "historico");
   localizarRequisicao(id)?.focus();
 }
 
@@ -676,7 +676,7 @@ function renderHistoricoReq(req) {
 
 function renderRequisicoes() {
   const documentos = state.requisicoes.map(requisicaoComItens)
-    .filter((req) => vistaReq === "historico" ? !reqEmAberto(req) : vistaReq === "entregar" ? reqEmAberto(req) && req.reiniciarPassoApasso === true : reqEmAberto(req) && !req.reiniciarPassoApasso)
+    .filter((req) => vistaReq === "historico" ? !reqEmAberto(req) : reqEmAberto(req))
     .filter((req) => requisicaoCorrespondenteBusca(req));
   listaReq.innerHTML = documentos.map((req) => {
     const editavel = reqEmAberto(req) && podeOperarRequisicao();
