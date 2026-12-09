@@ -625,6 +625,11 @@ img { max-width: 100%; height: auto; }
 .documento-segunda-via-dialog h2 { color:#96232b; }
 .assinatura-balanca-documento { margin:1rem 0; padding:1rem; border:2px solid #17642e; border-radius:.5rem; background:#f5fff7; }
 .assinatura-balanca-documento h3 { margin-top:0; }
+.via-balanca-dados-guia { display:grid; grid-template-columns:minmax(10rem, 1fr) minmax(12rem, 2fr); gap:.35rem .8rem; margin:.75rem 0 1rem; padding:.75rem; border:1px solid var(--border); border-radius:.5rem; background:#fff; }
+.via-balanca-dados-guia dt { font-weight:700; }
+.via-balanca-dados-guia dd { min-width:0; margin:0; overflow-wrap:anywhere; }
+.via-balanca-arquivada > h4 { margin:.8rem 0 .45rem; }
+@media (max-width:560px) { .via-balanca-dados-guia { grid-template-columns:minmax(0,1fr); gap:.1rem; } .via-balanca-dados-guia dd { margin:0 0 .45rem; } }
 @media print {
   body:has(> .documento-segunda-via-dialog[open]) > :not(.documento-segunda-via-dialog[open]) { display:none !important; }
   .documento-segunda-via-dialog[open] { display:block; position:static; inset:auto; width:100%; max-width:none; max-height:none; overflow:visible; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; }
