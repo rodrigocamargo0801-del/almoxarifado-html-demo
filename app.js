@@ -1038,26 +1038,7 @@ function renderBalancaGuiasAssinadas(vista = vistaBalancaGuias) {
     const detalhe = document.createElement("p");
     detalhe.textContent = `2ª via conferida pelo Almoxarifado e recebida no arquivo da Balança em ${envio.enviadaEm}. ${transportadoraDaGuia(guia) || "Transportadora não informada"}`;
     card.append(topo, detalhe);
-    for (const item of itensDaGuia(copia)) {
-      const linha = document.createElement("div");
-      linha.className = "item-card";
-      const titulo = document.createElement("strong");
-      titulo.textContent = `${item.material} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
-      const ass = item.assinaturas?.almoxarifeConferencia;
-      const assinatura = document.createElement("p");
-      assinatura.textContent = ass
-        ? `Recebimento conferido e assinado por ${ass.nome || "Almoxarifado"} · RE ${ass.re || "não informado"} · ${ass.data || "data não informada"}`
-        : "Assinatura da conferência não localizada nesta cópia.";
-      linha.append(titulo, assinatura);
-      if (ass?.imagem && window.assinaturaTemDesenho?.(ass)) {
-        const imagem = document.createElement("img");
-        imagem.className = "segunda-via-assinatura";
-        imagem.src = ass.imagem;
-        imagem.alt = `Assinatura de conferência do Almoxarifado para ${item.material}`;
-        linha.append(imagem);
-      }
-      card.append(linha);
-    }
+    card.append(renderizarViaAssinadaBalanca(guia));
     const eventos = document.createElement("p");
     eventos.className = "guia-segunda-via-lista-status";
     eventos.textContent = `Histórico: ${(envio.historico || []).map(item => `${item.evento} — ${item.responsavel} — ${item.data}`).join("; ")}`;
@@ -1351,17 +1332,54 @@ function renderizarViaAssinadaBalanca(guide) {
     : "A via assinada aparecerá aqui depois que o Almoxarifado concluir a conferência e enviar.";
   painel.append(titulo, status);
   if (!copia) return painel;
+
+  // A via enviada precisa reproduzir a Guia completa, não apenas as rubricas.
+  // O snapshot arquivado preserva os dados como estavam na conferência.
+  const dados = document.createElement("dl");
+  dados.className = "via-balanca-dados-guia";
+  const valorFiscal = (ok) => ok ? "Registrado" : "Pendente";
+  const campos = [
+    ["Número da Guia", copia.id || guide.id],
+    ["Número do pedido", copia.pedidoNumero || copia.numeroPedido || "Não informado"],
+    ["Nota fiscal", copia.nf || guide.nf || "Não informada"],
+    ["Fornecedor", copia.fornecedor || "Não informado"],
+    ["Transportadora", transportadoraDaGuia(copia) || transportadoraDaGuia(guide) || "Não informada"],
+    ["Peso da NF", copia.pesoNF || "Não informado"],
+    ["Peso na Balança", copia.pesoBalanca || "Não informado"],
+    ["Situação", copia.status || "Não informada"],
+    ["MIGO", valorFiscal(copia.migoOk)],
+    ["MIRO", valorFiscal(copia.miroOk)],
+    ["Criada em", copia.criadoEm || "Não informada"],
+    ["Recebida em", copia.recebidaEm || dataRecebimentoMateriais(copia) || "Não informada"],
+    ["Conferência finalizada em", copia.conferenciaAlmoxarifado?.finalizadaEm || guide.conferenciaAlmoxarifado?.finalizadaEm || "Não informada"],
+    ["Responsável pela conferência", copia.conferenciaAlmoxarifado?.responsavel || guide.conferenciaAlmoxarifado?.responsavel || "Almoxarifado"]
+  ];
+  for (const [rotulo, conteudo] of campos) {
+    const termo = document.createElement("dt");
+    termo.textContent = rotulo;
+    const definicao = document.createElement("dd");
+    definicao.textContent = String(conteudo);
+    dados.append(termo, definicao);
+  }
+  painel.append(dados);
+  const tituloItens = document.createElement("h4");
+  tituloItens.textContent = "Materiais da Guia";
+  painel.append(tituloItens);
   for (const item of itensDaGuia(copia)) {
     const linha = document.createElement("article");
     linha.className = "registro-assinatura assinatura-por-item";
     const material = document.createElement("strong");
-    material.textContent = `${item.material} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
+    const cadastro = cadastroMateriaisDemo.get(item.material);
+    const nomeMaterial = cadastro?.nome || state.materiais.find(material => material.codigo === item.material)?.nome;
+    material.textContent = `${item.material}${nomeMaterial ? ` — ${nomeMaterial}` : ""} × ${item.qtd} · ${item.solicitante || "Solicitante não informado"}`;
+    const detalhesItem = document.createElement("p");
+    detalhesItem.textContent = `Setor: ${item.setor || cadastro?.setor || "Não informado"} · Recebido em: ${dataRecebimentoAlmoxarifado(copia, item) || "Não informado"}`;
     const assinatura = item.assinaturas?.almoxarifeConferencia;
     const detalhe = document.createElement("p");
     detalhe.textContent = assinatura
       ? `Conferido e assinado por ${assinatura.nome || "Almoxarifado"} · RE ${assinatura.re || "não informado"} · ${assinatura.data || ""}`
       : "Assinatura da conferência não localizada nesta cópia.";
-    linha.append(material, detalhe);
+    linha.append(material, detalhesItem, detalhe);
     if (assinatura?.imagem && window.assinaturaTemDesenho?.(assinatura)) {
       const imagem = document.createElement("img");
       imagem.src = assinatura.imagem;
