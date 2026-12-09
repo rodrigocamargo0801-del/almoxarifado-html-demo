@@ -126,6 +126,77 @@ const pedidosBalancaDemo = [
       { id: "pedteste006-chave", material: "10007", qtd: 2, solicitante: "Roberto" }
     ]
   }
+,
+  {
+    numero: "PED-004", nf: "NF-2026-012", fornecedor: "Fornecedor Pinheiro", transportadora: "Transportadora Rota Pinheiro",
+    pesoNF: "2,840", itens: [
+      { id: "ped004-10001", material: "10001", qtd: 5, solicitante: "Roberto" },
+      { id: "ped004-10006", material: "10006", qtd: 4, solicitante: "Marina" }
+    ]
+  },
+  {
+    numero: "PED-005", nf: "NF-2026-013", fornecedor: "Fornecedor Vale", transportadora: "Transportadora Rota Vale",
+    pesoNF: "6,120", itens: [
+      { id: "ped005-10002", material: "10002", qtd: 3, solicitante: "Maria" },
+      { id: "ped005-10007", material: "10007", qtd: 1, solicitante: "Ricardo" }
+    ]
+  },
+  {
+    numero: "PED-006", nf: "NF-2026-014", fornecedor: "Fornecedor Aurora", transportadora: "Transportadora Rota Aurora",
+    pesoNF: "11,300", itens: [
+      { id: "ped006-10003", material: "10003", qtd: 10, solicitante: "João" },
+      { id: "ped006-10010", material: "10010", qtd: 2, solicitante: "Roberto" }
+    ]
+  },
+  {
+    numero: "PED-007", nf: "NF-2026-015", fornecedor: "Fornecedor Horizonte", transportadora: "Transportadora Rota Horizonte",
+    pesoNF: "4,670", itens: [
+      { id: "ped007-10004", material: "10004", qtd: 6, solicitante: "Marina" },
+      { id: "ped007-10005", material: "10005", qtd: 8, solicitante: "Maria" }
+    ]
+  },
+  {
+    numero: "PED-008", nf: "NF-2026-016", fornecedor: "Fornecedor Cedro", transportadora: "Transportadora Rota Cedro",
+    pesoNF: "13,250", itens: [
+      { id: "ped008-10008", material: "10008", qtd: 5, solicitante: "Ricardo" },
+      { id: "ped008-10009", material: "10009", qtd: 2, solicitante: "João" }
+    ]
+  },
+  {
+    numero: "PED-009", nf: "NF-2026-017", fornecedor: "Fornecedor Pinheiro", transportadora: "Transportadora Rota Pinheiro",
+    pesoNF: "3,910", itens: [
+      { id: "ped009-10011", material: "10011", qtd: 10, solicitante: "Maria" },
+      { id: "ped009-10012", material: "10012", qtd: 8, solicitante: "Roberto" }
+    ]
+  },
+  {
+    numero: "PED-010", nf: "NF-2026-018", fornecedor: "Fornecedor Vale", transportadora: "Transportadora Rota Vale",
+    pesoNF: "17,600", itens: [
+      { id: "ped010-10013", material: "10013", qtd: 1, solicitante: "Ricardo" },
+      { id: "ped010-10014", material: "10014", qtd: 3, solicitante: "Marina" }
+    ]
+  },
+  {
+    numero: "PED-011", nf: "NF-2026-019", fornecedor: "Fornecedor Aurora", transportadora: "Transportadora Rota Aurora",
+    pesoNF: "5,480", itens: [
+      { id: "ped011-10001", material: "10001", qtd: 7, solicitante: "João" },
+      { id: "ped011-10002", material: "10002", qtd: 2, solicitante: "Roberto" }
+    ]
+  },
+  {
+    numero: "PED-012", nf: "NF-2026-020", fornecedor: "Fornecedor Horizonte", transportadora: "Transportadora Rota Horizonte",
+    pesoNF: "9,730", itens: [
+      { id: "ped012-10003", material: "10003", qtd: 6, solicitante: "Maria" },
+      { id: "ped012-10006", material: "10006", qtd: 3, solicitante: "Ricardo" }
+    ]
+  },
+  {
+    numero: "PED-013", nf: "NF-2026-021", fornecedor: "Fornecedor Cedro", transportadora: "Transportadora Rota Cedro",
+    pesoNF: "7,110", itens: [
+      { id: "ped013-10007", material: "10007", qtd: 2, solicitante: "Marina" },
+      { id: "ped013-10010", material: "10010", qtd: 4, solicitante: "João" }
+    ]
+  }
 ];
 
 function garantirViasVinculadas(guia, data = nowLabel()) {
@@ -141,6 +212,45 @@ function garantirViasVinculadas(guia, data = nowLabel()) {
     etapa: "aguardando_conferencia_almoxarifado",
     historico: []
   };
+  return true;
+}
+
+function criarRequisicoesDemoAguardandoEntrega() {
+  const exemplos = [
+    ["Ana", "2101", "Manutenção", "CC-MANUT", "10002", 2, "10010", 1],
+    ["Bruno", "2102", "Oficina", "CC-OFICINA", "10003", 4, "10007", 2],
+    ["Carla", "2103", "Elétrica", "CC-ELETRICA", "10001", 3, "10006", 2],
+    ["Daniel", "2104", "Obras", "CC-OBRAS", "10009", 1, "10014", 2],
+    ["Elisa", "2105", "Manutenção", "CC-MANUT", "10004", 5, "10005", 4],
+    ["Felipe", "2106", "Oficina", "CC-OFICINA", "10011", 6, "10012", 6],
+    ["Gabriela", "2107", "Almoxarifado", "CC-ALMOX", "10008", 2, "10002", 1],
+    ["Henrique", "2108", "Elétrica", "CC-ELETRICA", "10013", 1, "10003", 2],
+    ["Isabela", "2109", "Obras", "CC-OBRAS", "10006", 3, "10001", 2],
+    ["Lucas", "2110", "Manutenção", "CC-MANUT", "10007", 2, "10010", 2]
+  ];
+  return exemplos.map((exemplo, indice) => {
+    const [solicitante, re, setor, centroCusto, material1, qtd1, material2, qtd2] = exemplo;
+    const numero = String(indice + 101).padStart(3, "0");
+    return {
+      id: `REQ-${numero}`, solicitante, re, criador: "Operador DEMO", setor, centroCusto,
+      revisao: 1, versao: 0,
+      itens: [
+        { id: `req${numero}-linha-1`, material: material1, centroCusto, qtdSolicitada: qtd1, qtdEntregue: 0, qtdCancelada: 0 },
+        { id: `req${numero}-linha-2`, material: material2, centroCusto, qtdSolicitada: qtd2, qtdEntregue: 0, qtdCancelada: 0 }
+      ],
+      assinaturas: [], entregas: [], historico: [],
+      obs: "Exemplo fictício aguardando entrega",
+      criadoEm: `2026-12-${String(5 + (indice % 4)).padStart(2, "0")} ${String(8 + (indice % 8)).padStart(2, "0")}:00`
+    };
+  });
+}
+
+function garantirRequisicoesDemoAguardando(atual) {
+  const idsExistentes = new Set((atual.requisicoes || []).map((req) => req.id));
+  const novas = criarRequisicoesDemoAguardandoEntrega().filter((req) => !idsExistentes.has(req.id));
+  if (!novas.length) return false;
+  atual.requisicoes ||= [];
+  atual.requisicoes.push(...novas);
   return true;
 }
 
@@ -230,7 +340,8 @@ function createInitialState() {
         itens: [{ id: "linha-1", material: "10003", centroCusto: "CC-MANUT", qtdSolicitada: 1, qtdEntregue: 0, qtdCancelada: 0 }],
         assinaturas: [], entregas: [], historico: [],
         obs: "Requisição fictícia em aberto", criadoEm: "2026-12-02 10:00"
-      }
+      },
+      ...criarRequisicoesDemoAguardandoEntrega()
     ],
     movimentacoes: []
   };
@@ -257,11 +368,12 @@ function loadState() {
       corrigido = corrigido || transportadorasAtualizadas;
       for (const guia of salvo.guias || []) corrigido = garantirItensDaGuia(guia) || corrigido;
       if (corrigido) localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo));
+      const requisicoesDemoAmpliadas = garantirRequisicoesDemoAguardando(salvo);
       const guiasAmpliadas = garantirCinquentaGuias(salvo);
       const assinaturasSimuladas = adicionarSimulacoesAssinatura(salvo);
       const materiaisAmpliados = ampliarMassaComMateriais(salvo);
       const registrosAlinhados = alinharRegistrosAoCatalogo(salvo);
-      if (guiasAmpliadas || assinaturasSimuladas || materiaisAmpliados || registrosAlinhados || salvo.version !== "LOCAL-1.1.78-fluxo") { salvo.version = "LOCAL-1.1.78-fluxo"; localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo)); }
+      if (requisicoesDemoAmpliadas || guiasAmpliadas || assinaturasSimuladas || materiaisAmpliados || registrosAlinhados || salvo.version !== "LOCAL-1.1.78-fluxo") { salvo.version = "LOCAL-1.1.78-fluxo"; localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo)); }
       return salvo;
     }
   } catch (e) {
