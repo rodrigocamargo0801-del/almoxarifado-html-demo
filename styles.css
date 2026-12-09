@@ -649,3 +649,19 @@ img { max-width: 100%; height: auto; }
   body.imprimir-primeira-via #detalheGuia .guia-item-assinaturas { grid-column:2 / -1; }
   body.imprimir-primeira-via #detalheGuia .registro-assinatura { break-inside:avoid; }
 }
+
+.produtos-vencidos-dashboard { margin: 16px 0; border-left: 5px solid var(--danger); }
+.produtos-vencidos-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.produtos-vencidos-topo h3 { margin: 0 0 4px; color: var(--danger); }
+.produtos-vencidos-topo p { margin: 0 0 14px; }
+.produtos-vencidos-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.produto-vencido { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 14px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.produto-vencido-imagem { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; overflow: hidden; border-radius: 8px; background: #f4f1f1; }
+.produto-vencido-imagem img { width: 100%; height: 100%; object-fit: contain; }
+.produto-vencido-sem-foto { color: var(--muted); font-size: .8rem; text-align: center; padding: 8px; }
+.produto-vencido-dados { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.produto-vencido-dados strong { color: var(--danger); }
+@media (max-width: 420px) {
+  .produto-vencido { grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 10px; }
+  .produto-vencido-imagem { width: 76px; height: 76px; }
+}
