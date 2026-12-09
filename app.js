@@ -656,14 +656,46 @@ function renderSummary() {
     <div class="stat-card"><div class="stat-label">Movimentações</div><div class="stat-value">${state.movimentacoes.length}</div></div>
     <div class="stat-card"><div class="stat-label">Saldo Total / Reservado</div><div class="stat-value">${totalSaldo} / ${totalRes}</div></div>
   `;
-  const hoje = new Date().toISOString().slice(0, 10);
-  const limite = new Date(); limite.setDate(limite.getDate() + 60);
-  const limiteTexto = limite.toISOString().slice(0, 10);
+  const agora = new Date();
+  const dataLocal = (data) => `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
+  const hoje = dataLocal(agora);
+  const limite = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 60);
+  const limiteTexto = dataLocal(limite);
+  const formatarValidade = (valor) => {
+    const partes = String(valor || "").split("-");
+    return partes.length === 3 ? partes.reverse().join("/") : (valor || "—");
+  };
   const alertas = state.materiais.filter((m) => m.validade && m.validade <= limiteTexto);
   document.getElementById("alertasValidade").innerHTML = alertas.length
-    ? `<h3>Validade do Almoxarifado</h3><p>${alertas.length} material(is) vencido(s) ou com vencimento nos próximos 60 dias.</p><ul>${alertas.map((m) => `<li><strong>${htmlText(m.codigo)} — ${htmlText(m.nome)}</strong>: ${m.validade < hoje ? "vencido em" : "vence em"} ${htmlText(m.validade)} · saldo ${htmlText(m.saldo - m.reservado)}</li>`).join("")}</ul><button type="button" class="btn btn-secondary btn-sm" data-tab="inventario" id="abrirValidades">Ver materiais e validade</button>`
+    ? `<h3>Validade do Almoxarifado</h3><p>${alertas.length} material(is) vencido(s) ou com vencimento nos próximos 60 dias.</p><ul>${alertas.map((m) => `<li><strong>${htmlText(m.codigo)} — ${htmlText(m.nome)}</strong>: ${m.validade < hoje ? "vencido em" : "vence em"} ${htmlText(formatarValidade(m.validade))} · saldo ${htmlText(m.saldo - m.reservado)}</li>`).join("")}</ul><button type="button" class="btn btn-secondary btn-sm" data-tab="inventario" id="abrirValidades">Ver materiais e validade</button>`
     : `<h3>Validade do Almoxarifado</h3><p>Nenhum material vence nos próximos 60 dias.</p>`;
   document.getElementById("abrirValidades")?.addEventListener("click", () => switchTab("inventario"));
+
+  const vencidos = state.materiais
+    .filter((material) => { const data = Date.parse(`${material.validade || ""}T00:00:00Z`); return Number.isFinite(data) && data < Date.parse(`${hoje}T00:00:00Z`); })
+    .sort((a, b) => a.validade.localeCompare(b.validade));
+  const painelVencidos = document.getElementById("produtosVencidosDashboard");
+  painelVencidos.innerHTML = `<div class="produtos-vencidos-topo"><div><h3 id="tituloProdutosVencidos">Produtos vencidos</h3><p class="muted">${vencidos.length} produto(s) com validade anterior a ${htmlText(formatarValidade(hoje))}.</p></div><button type="button" class="btn btn-secondary btn-sm" id="abrirProdutosVencidos" data-tab="inventario">Ver inventário</button></div>` +
+    (vencidos.length
+      ? `<div class="produtos-vencidos-lista">${vencidos.map((material) => {
+          const cadastro = cadastroMateriaisDemo.get(String(material.codigo));
+          const nome = material.nome || cadastro?.nome || "Produto";
+          const imagem = cadastro?.foto
+            ? `<img data-foto-vencido src="${htmlText(cadastro.foto)}" alt="Foto de ${htmlText(nome)}" loading="lazy">`
+            : `<span class="produto-vencido-sem-foto">Foto não cadastrada</span>`;
+          const disponivel = Math.max(0, Number(material.saldo || 0) - Number(material.reservado || 0));
+          return `<article class="produto-vencido"><div class="produto-vencido-imagem">${imagem}</div><div class="produto-vencido-dados"><strong>${htmlText(material.codigo)} — ${htmlText(nome)}</strong><span>Vencido em ${htmlText(formatarValidade(material.validade))}</span><span>Saldo: ${htmlText(material.saldo)} · Reservado: ${htmlText(material.reservado)} · Disponível: ${htmlText(disponivel)}</span>${cadastro?.endereco ? `<span class="muted">${htmlText(cadastro.endereco)}</span>` : ""}</div></article>`;
+        }).join("")}</div>`
+      : `<p class="muted">Nenhum produto vencido cadastrado no estoque.</p>`);
+  painelVencidos.querySelectorAll("img[data-foto-vencido]").forEach((imagem) => {
+    imagem.addEventListener("error", () => {
+      const texto = document.createElement("span");
+      texto.className = "produto-vencido-sem-foto";
+      texto.textContent = "Foto indisponível";
+      imagem.replaceWith(texto);
+    }, { once: true });
+  });
+  document.getElementById("abrirProdutosVencidos")?.addEventListener("click", () => switchTab("inventario"));
 }
 
 function preencherMateriais(select) {
