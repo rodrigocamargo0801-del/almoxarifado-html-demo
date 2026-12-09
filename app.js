@@ -1876,9 +1876,10 @@ const reqModeButtons = document.querySelectorAll("[data-modo-req]");
 const reqSearchResult = document.getElementById("resultadoConsultaReq");
 const reqSearchStatus = document.getElementById("statusConsultaReq");
 let selectedReqNumber = "";
-let modoReqOrigem = "abertas";
+let modoReqOrigem = "entregar";
 
 function setRequisitionMode(mode = "cadastro") {
+  if (mode === "abertas") mode = "entregar";
   document.getElementById("painelConsultaReq").hidden = true;
   document.getElementById("painelOperacoesReq").hidden = false;
   reqModeButtons.forEach((button) => {
@@ -1930,7 +1931,7 @@ function renderRequisitionLookup() {
     reqSearchResult.hidden = true;
     setRequisitionMode(modoReqOrigem);
     document.getElementById("tab-requisicoes")?.scrollIntoView({ behavior: "auto", block: "start" });
-    document.getElementById(modoReqOrigem === "historico" ? "modoReqHistorico" : "modoReqAbertas")?.focus();
+    document.getElementById(modoReqOrigem === "historico" ? "modoReqHistorico" : "modoReqEntregar")?.focus();
   });
   reqSearchResult.append(voltar, title, solicitante, resumo);
   reqSearchResult.insertAdjacentHTML("beforeend", renderItensRequisicao(normalizada, false));
@@ -2059,7 +2060,7 @@ document.getElementById("tabelaMovimentacoes").addEventListener("click", (event)
   const requisicao = state.requisicoes.find((item) => item.id === origem);
   if (!requisicao) return;
   switchTab("requisicoes");
-  setRequisitionMode("abertas");
+  setRequisitionMode("entregar");
   abrirOrigemRequisicao(origem);
 });
 
@@ -2265,36 +2266,37 @@ document.addEventListener("keydown", (evento) => {
 });
 
 
-// Reabre somente requisições totalmente entregues para repetir o fluxo.
-// A operação ocorre na DEMO local quando o usuário abre o link de reset.
-function resetarRequisicoesEntreguesParaRefazer(atual) {
-  atual.requisicoes = atual.requisicoes || [];
-  atual.requisicoes = atual.requisicoes.map((registro) => Array.isArray(registro.itens) ? registro : requisicaoComItens(registro));
-  const requisicoes = atual.requisicoes;
-  const alvos = requisicoes.filter((registro) => {
-    const req = requisicaoComItens(registro);
-    return !req.excluida && req.itens.length > 0 &&
-      req.itens.every((item) => {
-        const solicitada = Number(item.qtdSolicitada ?? item.quantidade ?? 0);
-        const entregue = Number(item.qtdEntregue || 0);
-        const cancelada = Number(item.qtdCancelada || 0);
-        return solicitada > 0 && entregue >= solicitada && cancelada === 0;
-      });
-  });
+// Reabre requisições com entregas para repetir o fluxo no armazenamento local da DEMO.
+function resetarRequisicoesComEntregasParaRefazer(atual) {
+  atual.requisicoes = (atual.requisicoes || []).map((registro) => Array.isArray(registro.itens) ? registro : requisicaoComItens(registro));
+  const alvos = atual.requisicoes.filter((req) => !req.excluida && req.itens.length > 0 &&
+    (req.itens.some((item) => Number(item.qtdEntregue || 0) > 0) || (req.entregas || []).length > 0));
   if (!alvos.length) return { estado: atual, quantidade: 0 };
 
   const ids = new Set(alvos.map((req) => req.id));
   const totais = new Map();
   for (const req of alvos) {
     for (const item of req.itens) {
-      const qtd = Number(item.qtdEntregue || 0);
-      if (qtd > 0) totais.set(item.material, (totais.get(item.material) || 0) + qtd);
+      const entregue = Number(item.qtdEntregue || 0);
+      const cancelada = Number(item.qtdCancelada || 0);
+      if (!Number.isSafeInteger(entregue) || entregue < 0 || !Number.isSafeInteger(cancelada) || cancelada < 0) {
+        return { erro: "Quantidade inválida em " + req.id + "; nenhum reset foi gravado." };
+      }
+      const total = totais.get(item.material) || { entregue: 0, reserva: 0 };
+      total.entregue += entregue;
+      total.reserva += entregue + cancelada;
+      totais.set(item.material, total);
     }
   }
-  for (const codigo of totais.keys()) {
-    if (!atual.materiais.some((registro) => registro.codigo === codigo)) {
-      return { erro: "Material " + codigo + " não encontrado; nenhum reset foi gravado." };
+  const ajustes = [];
+  for (const [codigo, total] of totais) {
+    const material = atual.materiais.find((registro) => registro.codigo === codigo);
+    const saldo = Number(material?.saldo || 0) + total.entregue;
+    const reservado = Number(material?.reservado || 0) + total.reserva;
+    if (!material || !Number.isSafeInteger(saldo) || !Number.isSafeInteger(reservado) || reservado > saldo) {
+      return { erro: "Não foi possível restaurar saldo e reserva de " + codigo + "; nenhum reset foi gravado." };
     }
+    ajustes.push({ material, saldo, reservado });
   }
   for (const req of alvos) {
     for (const item of req.itens) {
@@ -2311,10 +2313,9 @@ function resetarRequisicoesEntreguesParaRefazer(atual) {
     delete req.finalizadaEm;
     delete req.assinaturasPreservadasSemNovaAprovacao;
   }
-  for (const [codigo, qtd] of totais) {
-    const material = atual.materiais.find((registro) => registro.codigo === codigo);
-    material.saldo = Number(material.saldo || 0) + qtd;
-    material.reservado = Number(material.reservado || 0) + qtd;
+  for (const ajuste of ajustes) {
+    ajuste.material.saldo = ajuste.saldo;
+    ajuste.material.reservado = ajuste.reservado;
   }
   atual.movimentacoes = (atual.movimentacoes || []).filter((movimento) => !ids.has(movimento.origem));
   return { estado: atual, quantidade: alvos.length };
@@ -2322,16 +2323,16 @@ function resetarRequisicoesEntreguesParaRefazer(atual) {
 
 let avisoResetRequisicoes = null;
 const urlResetRequisicoes = new URL(window.location.href);
-if (urlResetRequisicoes.searchParams.get("resetReq") === "entregues-v1") {
+if (urlResetRequisicoes.searchParams.get("resetReq") === "entregas-v2") {
   try {
-    const resultado = resetarRequisicoesEntreguesParaRefazer(state);
+    const resultado = resetarRequisicoesComEntregasParaRefazer(state);
     if (resultado.erro) throw new Error(resultado.erro);
     if (resultado.quantidade) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(resultado.estado));
       state = resultado.estado;
-      avisoResetRequisicoes = resultado.quantidade + " requisição(ões) entregues reabertas para refazer o passo a passo. Entregas, assinaturas, histórico e movimentos anteriores foram limpos; saldo e reserva foram restaurados.";
+      avisoResetRequisicoes = resultado.quantidade + " requisição(ões) com entregas reabertas em “Pendente de entrega”. Entregas, assinaturas, histórico e movimentos foram removidos; saldo e reserva foram restaurados.";
     } else {
-      avisoResetRequisicoes = "Não havia requisições totalmente entregues para resetar nesta cópia local.";
+      avisoResetRequisicoes = "Não havia requisições com entregas para resetar nesta cópia local.";
     }
     urlResetRequisicoes.searchParams.delete("resetReq");
     window.history.replaceState(null, "", urlResetRequisicoes);
