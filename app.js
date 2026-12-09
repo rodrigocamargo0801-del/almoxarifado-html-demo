@@ -1980,7 +1980,6 @@ function renderRequisitionLookup() {
   vinculadas.textContent = "Movimentações vinculadas: " + (movimentos.map((mov) =>
     `${mov.id} · ${mov.tipo} · ${mov.material} × ${mov.qtd}`).join("; ") || "Nenhuma");
   reqSearchResult.append(vinculadas);
-  reqSearchResult.insertAdjacentHTML("beforeend", renderHistoricoReq(normalizada));
 }
 
 function abrirConsultaRequisicao(id, modo = "abertas") {
@@ -2014,7 +2013,7 @@ function renderHistoricoRequisicoes() {
     return `<article class="item-card req-history-card"><div class="item-head"><div><span class="eyebrow">HISTÓRICO SALVO · </span><br><strong>${htmlText(req.id)}</strong></div><span class="pill ${situacao === "Entregue" ? "ok" : "warn"}">${htmlText(situacao)}</span></div>` +
       `<p>Data: ${htmlText(req.entregas?.at(-1)?.data || req.criadoEm)} · ${htmlText(descreverSolicitanteReq(req))}</p>` +
       `<p>Finalidade / observação: ${htmlText(req.obs || "Não informada")}</p>${renderItensRequisicao(req, false)}<p>Assinaturas: ${htmlText(assinaturas)}</p><p>Movimentações vinculadas: ${htmlText(movimentos)}</p>` +
-      `<button type="button" class="btn btn-primary btn-sm" data-historico-req="${htmlText(req.id)}" aria-label="Abrir detalhes da ${htmlText(req.id)}" aria-disabled="false">Abrir detalhes</button></article>`;
+      `<button type="button" class="btn btn-primary btn-sm" data-historico-req="${htmlText(req.id)}" aria-label="Abrir detalhes da ${htmlText(req.id)}" aria-disabled="false">Abrir detalhes</button>${renderHistoricoReq(req)}</article>`;
   }).join("") || "<p class=\"muted\">Nenhum registro para os filtros informados.</p>";
   lista.querySelectorAll("[data-historico-req]").forEach((button) => button.addEventListener("click", () => {
     abrirConsultaRequisicao(button.dataset.historicoReq, "historico");
