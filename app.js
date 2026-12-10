@@ -664,11 +664,33 @@ function assinaturaValidaParaEnvio(registro) {
 function sincronizarAssinaturasDuasViasAlmoxarifado(guia) {
   const itens = itensDaGuia(guia);
   if (!itens.length || !itens.every(item =>
-    String(item.solicitante || "").trim().toLowerCase() === "almoxarifado" && itemRecebido(guia, item))) return false;
-  const assinaturas = itens.map(item => item.assinaturas?.almoxarifeConferencia);
+    String(item.solicitante || "").trim().toLowerCase() === "almoxarifado")) return false;
+  const copiaBalanca = guia.envioBalanca?.guiaAssinada;
+  const itensCopia = copiaBalanca ? itensDaGuia(copiaBalanca) : [];
+  const assinaturas = itens.map((item, indice) => {
+    const itemCopia = itensCopia.find(copia => copia.id && copia.id === item.id) ||
+      itensCopia.find(copia => copia.material === item.material) ||
+      itensCopia[indice];
+    const candidatas = [
+      item.assinaturas?.almoxarifeConferencia,
+      item.assinaturas?.almoxarife,
+      itemCopia?.assinaturas?.almoxarifeConferencia,
+      itemCopia?.assinaturas?.almoxarife
+    ];
+    return candidatas.find(assinaturaValidaParaEnvio) || null;
+  });
+  // Reaproveita somente uma assinatura real que já esteja salva em uma das vias.
   if (!assinaturas.every(assinaturaValidaParaEnvio)) return false;
   let mudou = false;
   const data = guia.conferenciaAlmoxarifado?.finalizadaEm || guia.criadoEm || assinaturas[0].data || nowLabel();
+  for (let indice = 0; indice < itens.length; indice++) {
+    const item = itens[indice];
+    if (!assinaturaValidaParaEnvio(item.assinaturas?.almoxarifeConferencia)) {
+      item.assinaturas ??= {};
+      item.assinaturas.almoxarifeConferencia = structuredClone(assinaturas[indice]);
+      mudou = true;
+    }
+  }
   if (garantirViasVinculadas(guia, data)) mudou = true;
   const segundaVia = guia.segundaVia;
   const registrosPorItem = itens.map((item, indice) => ({
@@ -690,6 +712,7 @@ function sincronizarAssinaturasDuasViasAlmoxarifado(guia) {
     segundaVia.assinaturaAlmoxarifado = assinaturaSalva;
     mudou = true;
   }
+  if (segundaVia.assinaturaCompartilhadaEntreVias !== true || segundaVia.viasIguais !== true) mudou = true;
   segundaVia.assinaturaCompartilhadaEntreVias = true;
   segundaVia.viasIguais = true;
   segundaVia.historico ??= [];
@@ -702,16 +725,15 @@ function sincronizarAssinaturasDuasViasAlmoxarifado(guia) {
     });
     mudou = true;
   }
-  const copiaBalanca = guia.envioBalanca?.guiaAssinada;
   if (copiaBalanca) {
-    const itensCopia = itensDaGuia(copiaBalanca);
+    const itensCopiaAtualizados = itensDaGuia(copiaBalanca);
     for (const registro of registrosPorItem) {
-      const itemCopia = itensCopia.find(item => item.id === registro.itemId) ||
-        itensCopia.find(item => item.material === registro.material);
+      const itemCopia = itensCopiaAtualizados.find(item => item.id && item.id === registro.itemId) ||
+        itensCopiaAtualizados.find(item => item.material === registro.material);
       if (!itemCopia) continue;
       itemCopia.assinaturas ??= {};
       const assinaturaAtual = itemCopia.assinaturas.almoxarifeConferencia;
-      if (!assinaturaAtual ||
+      if (!assinaturaValidaParaEnvio(assinaturaAtual) ||
         assinaturaAtual.nome !== registro.assinatura.nome ||
         assinaturaAtual.re !== registro.assinatura.re ||
         assinaturaAtual.imagem !== registro.assinatura.imagem) {
@@ -726,7 +748,6 @@ function sincronizarAssinaturasDuasViasAlmoxarifado(guia) {
   }
   return mudou;
 }
-
 // Arquiva a 1ª via somente depois da conferência e das assinaturas do
 // Almoxarifado. A chave da Guia evita novo envio ou novo movimento de estoque.
 function registrarEnvioGuiaAssinadaBalanca(guia) {
