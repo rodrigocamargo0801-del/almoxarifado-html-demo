@@ -232,6 +232,14 @@
           <a class="btn btn-secondary" href="ROTEIRO-TESTES-ALMOXARIFADO.html?verificacao=aba-testes-20261206" download>Baixar roteiro</a>
         </div>
       </div>
+      <div class="card testes-massa">
+        <h3>10 pedidos e 10 requisições para simulação</h3>
+        <p>Esta massa fica isolada da operação. Abra um pedido aqui para gerar a Guia pela Balança. As requisições aparecem como <strong>Pendente de entrega</strong>; coloque cada uma na fila quando quiser testar assinatura e entrega. Nenhuma começa entregue.</p>
+        <div class="two-col">
+          <section><h4>Pedidos para gerar Guia</h4><div id="massaTestePedidos" class="testes-massa-lista"></div></section>
+          <section><h4>Requisições pendentes</h4><div id="massaTesteRequisicoes" class="testes-massa-lista"></div></section>
+        </div>
+      </div>
       <div class="two-col testes-orientacoes">
         <section class="card">
           <h3>Como iniciar uma rodada</h3>
@@ -501,8 +509,8 @@
     </form>
   </dialog>
     <script src="assinaturas-guia.js?v=1.1.77-indicadores-recebimento-separados-qa-assinatura-isolada-save-clean-v2"></script>
-    <script src="requisicoes.js?v=1.1.78-produtos-vencidos-dashboard-v1"></script>
-    <script src="app.js?v=1.1.78-pedidos-requisicoes-demo-v1"></script>
+    <script src="requisicoes.js?v=1.1.78-aba-testes-isolada-v1"></script>
+    <script src="app.js?v=1.1.78-massa-apenas-aba-testes-v1"></script>
 </body>
 </html>
 
