@@ -127,6 +127,11 @@ const pedidosBalancaDemo = [
     ]
   }
 ,
+
+];
+
+// Pedidos sintéticos exclusivos da aba Testes. Só entram na Balança quando selecionados lá.
+const pedidosBalancaTeste = [
   {
     numero: "PED-004", nf: "NF-2026-008", fornecedor: "Fornecedor Pinheiro", transportadora: "Transportadora Rota Pinheiro",
     pesoNF: "2,840", itens: [
@@ -239,20 +244,25 @@ function criarRequisicoesDemoAguardandoEntrega() {
         { id: `req${numero}-linha-2`, material: material2, centroCusto, qtdSolicitada: qtd2, qtdEntregue: 0, qtdCancelada: 0 }
       ],
       assinaturas: [], entregas: [], historico: [],
-      obs: "Exemplo fictício aguardando entrega",
+      obs: "Exemplo fictício aguardando entrega", somenteTeste: true,
       criadoEm: `2026-12-${String(5 + (indice % 4)).padStart(2, "0")} ${String(8 + (indice % 8)).padStart(2, "0")}:00`
     };
   });
 }
 
-function garantirRequisicoesDemoAguardando(atual) {
-  const idsExistentes = new Set((atual.requisicoes || []).map((req) => req.id));
-  const novas = criarRequisicoesDemoAguardandoEntrega().filter((req) => !idsExistentes.has(req.id));
-  if (!novas.length) return false;
-  atual.requisicoes ||= [];
-  atual.requisicoes.push(...novas);
-  return true;
+function marcarRequisicoesTesteComoIsoladas(atual) {
+  const idsTeste = new Set(criarRequisicoesDemoAguardandoEntrega().map((req) => req.id));
+  let mudou = false;
+  for (const req of atual.requisicoes || []) {
+    if (idsTeste.has(req.id) && !req.somenteTeste) {
+      req.somenteTeste = true;
+      mudou = true;
+    }
+  }
+  return mudou;
 }
+
+window.requisicoesTesteDemo = criarRequisicoesDemoAguardandoEntrega();
 
 function createInitialState() {
   const itemParcial = {
@@ -341,7 +351,6 @@ function createInitialState() {
         assinaturas: [], entregas: [], historico: [],
         obs: "Requisição fictícia em aberto", criadoEm: "2026-12-02 10:00"
       },
-      ...criarRequisicoesDemoAguardandoEntrega()
     ],
     movimentacoes: []
   };
@@ -368,12 +377,12 @@ function loadState() {
       corrigido = corrigido || transportadorasAtualizadas;
       for (const guia of salvo.guias || []) corrigido = garantirItensDaGuia(guia) || corrigido;
       if (corrigido) localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo));
-      const requisicoesDemoAmpliadas = garantirRequisicoesDemoAguardando(salvo);
+      const requisicoesTesteIsoladas = marcarRequisicoesTesteComoIsoladas(salvo);
       const guiasAmpliadas = garantirCinquentaGuias(salvo);
       const assinaturasSimuladas = adicionarSimulacoesAssinatura(salvo);
       const materiaisAmpliados = ampliarMassaComMateriais(salvo);
       const registrosAlinhados = alinharRegistrosAoCatalogo(salvo);
-      if (requisicoesDemoAmpliadas || guiasAmpliadas || assinaturasSimuladas || materiaisAmpliados || registrosAlinhados || salvo.version !== "LOCAL-1.1.78-fluxo") { salvo.version = "LOCAL-1.1.78-fluxo"; localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo)); }
+      if (requisicoesTesteIsoladas || guiasAmpliadas || assinaturasSimuladas || materiaisAmpliados || registrosAlinhados || salvo.version !== "LOCAL-1.1.78-fluxo") { salvo.version = "LOCAL-1.1.78-fluxo"; localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo)); }
       return salvo;
     }
   } catch (e) {
@@ -795,14 +804,58 @@ function renderAll() {
   renderHistoricoRequisicoes();
   renderMovimentacoes();
   renderInventario();
+  renderMassaTeste();
 }
+
+function renderMassaTeste() {
+  const pedidosEl = document.getElementById("massaTestePedidos");
+  const requisicoesEl = document.getElementById("massaTesteRequisicoes");
+  if (!pedidosEl || !requisicoesEl) return;
+
+  pedidosEl.innerHTML = pedidosBalancaTeste.map((pedido) => {
+    const itens = pedido.itens.map((item) => {
+      const nome = cadastroMateriaisDemo.get(item.material)?.nome || item.material;
+      return `${htmlText(nome)} × ${item.qtd} · ${htmlText(item.solicitante)}`;
+    }).join("<br>");
+    return `<article class="item-card"><div class="item-head"><div><strong>${htmlText(pedido.numero)}</strong><br><span class="muted">${htmlText(pedido.nf)} · ${htmlText(pedido.fornecedor)}</span></div><span class="pill warn">Pronto para teste</span></div><p>${itens}</p><button type="button" class="btn btn-primary btn-sm" data-abrir-pedido-teste="${htmlText(pedido.numero)}">Abrir na Balança</button></article>`;
+  }).join("");
+
+  const fixtures = window.requisicoesTesteDemo || [];
+  requisicoesEl.innerHTML = fixtures.map((fixture) => {
+    const salvo = state.requisicoes.find((registro) => registro.id === fixture.id);
+    const req = salvo ? requisicaoComItens(salvo) : fixture;
+    const entregue = (req.itens || []).some((item) => Number(item.qtdEntregue) > 0);
+    const cancelada = (req.itens || []).some((item) => Number(item.qtdCancelada) > 0);
+    const comAtividade = entregue || cancelada || (req.assinaturas || []).length || (req.entregas || []).length;
+    const ativo = Boolean(salvo && !salvo.somenteTeste);
+    const estado = ativo ? "Na fila operacional" : (comAtividade ? estadoRequisicao(req) : "Pendente de entrega");
+    const bloquear = ativo || Boolean(comAtividade);
+    const itens = req.itens.map((item) => `${htmlText(item.material)} × ${htmlText(item.qtdSolicitada)}`).join(" · ");
+    const botao = bloquear
+      ? `<button type="button" class="btn btn-secondary btn-sm" disabled>${ativo ? "Já está na fila operacional" : "Teste já iniciado"}</button>`
+      : `<button type="button" class="btn btn-primary btn-sm" data-ativar-requisicao-teste="${htmlText(req.id)}">Colocar na fila Pendente de entrega</button>`;
+    return `<article class="item-card"><div class="item-head"><div><strong>${htmlText(req.id)}</strong><br><span class="muted">${htmlText(req.solicitante)} · ${htmlText(req.setor)}</span></div><span class="pill ${ativo ? "ok" : "warn"}">${htmlText(estado)}</span></div><p>${itens}</p>${botao}</article>`;
+  }).join("");
+}
+
+document.getElementById("massaTestePedidos")?.addEventListener("click", (evento) => {
+  const botao = evento.target.closest("[data-abrir-pedido-teste]");
+  if (!botao) return;
+  const pedido = pedidosBalancaTeste.find((item) => item.numero === botao.dataset.abrirPedidoTeste);
+  if (!pedido) return;
+  switchTab("balanca");
+  atualizarVistaPrincipalBalanca("gerar");
+  pedidoNumeroInput.value = pedido.numero;
+  renderPedido(pedido);
+  pedidoNumeroInput.focus();
+});
 
 function renderSummary() {
   const totalSaldo = state.materiais.reduce((acc, m) => acc + m.saldo, 0);
   const totalRes = state.materiais.reduce((acc, m) => acc + m.reservado, 0);
   document.getElementById("summaryCards").innerHTML = `
     <div class="stat-card"><div class="stat-label">Guias Emitidas</div><div class="stat-value">${state.guias.length}</div></div>
-    <div class="stat-card"><div class="stat-label">Requisições</div><div class="stat-value">${state.requisicoes.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Requisições</div><div class="stat-value">${state.requisicoes.filter((req) => !req.somenteTeste).length}</div></div>
     <div class="stat-card"><div class="stat-label">Movimentações</div><div class="stat-value">${state.movimentacoes.length}</div></div>
     <div class="stat-card"><div class="stat-label">Saldo Total / Reservado</div><div class="stat-value">${totalSaldo} / ${totalRes}</div></div>
   `;
@@ -2077,7 +2130,7 @@ reqSearchForm.addEventListener("reset", () => {
 });
 
 function renderRequisitionLookup() {
-  const req = state.requisicoes.find((item) => item.id === selectedReqNumber);
+  const req = state.requisicoes.find((item) => item.id === selectedReqNumber && !item.somenteTeste);
   reqSearchResult.hidden = !req;
   reqSearchResult.replaceChildren();
   if (!req) {
@@ -2173,7 +2226,7 @@ function renderHistoricoRequisicoes() {
   const busca = document.getElementById("historicoReqBusca").value.trim().toLowerCase();
   const de = document.getElementById("historicoReqDe").value;
   const ate = document.getElementById("historicoReqAte").value;
-  const encerradas = state.requisicoes.map(requisicaoComItens).filter((req) => !reqEmAberto(req) &&
+  const encerradas = state.requisicoes.map(requisicaoComItens).filter((req) => !req.somenteTeste && !reqEmAberto(req) &&
     requisicaoCorrespondenteBusca(req) &&
     (!busca || req.id.toLowerCase().includes(busca)) &&
     dataDentroDoFiltro(req.entregas?.at(-1)?.data || req.criadoEm, de, ate));
