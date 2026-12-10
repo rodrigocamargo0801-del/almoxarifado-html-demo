@@ -671,11 +671,19 @@ function sincronizarAssinaturasDuasViasAlmoxarifado(guia) {
     const itemCopia = itensCopia.find(copia => copia.id && copia.id === item.id) ||
       itensCopia.find(copia => copia.material === item.material) ||
       itensCopia[indice];
+    const assinaturaViaPorItem = guia.segundaVia?.assinaturasAlmoxarifadoPorItem?.find(registro =>
+      (registro.itemId && registro.itemId === item.id) || registro.material === item.material)?.assinatura;
+    const assinaturaViaBalancaPorItem = copiaBalanca?.segundaVia?.assinaturasAlmoxarifadoPorItem?.find(registro =>
+      (registro.itemId && registro.itemId === item.id) || registro.material === item.material)?.assinatura;
     const candidatas = [
       item.assinaturas?.almoxarifeConferencia,
       item.assinaturas?.almoxarife,
       itemCopia?.assinaturas?.almoxarifeConferencia,
-      itemCopia?.assinaturas?.almoxarife
+      itemCopia?.assinaturas?.almoxarife,
+      assinaturaViaPorItem,
+      assinaturaViaBalancaPorItem,
+      guia.segundaVia?.assinaturaAlmoxarifado,
+      copiaBalanca?.segundaVia?.assinaturaAlmoxarifado
     ];
     return candidatas.find(assinaturaValidaParaEnvio) || null;
   });
