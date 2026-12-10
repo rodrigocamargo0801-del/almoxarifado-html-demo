@@ -686,7 +686,7 @@ document.getElementById("massaTesteRequisicoes")?.addEventListener("click", (eve
   const botao = evento.target.closest("[data-ativar-requisicao-teste]");
   if (!botao) return;
   ativarRequisicaoTeste(botao.dataset.ativarRequisicaoTeste);
-}
+});
 
 function renderHistoricoReq(req) {
   const assinaturas = req.assinaturas.map((a) => {
