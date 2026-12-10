@@ -655,6 +655,39 @@ function renderItensRequisicao(req, editavel) {
   return '<ul class="guia-itens requisicao-itens">' + linhas + '</ul>';
 }
 
+function ativarRequisicaoTeste(id) {
+  const resultado = alterarEstadoDemo((atual) => {
+    const modelo = (window.requisicoesTesteDemo || []).find((req) => req.id === id);
+    if (!modelo) return { erro: "Exemplo de teste não encontrado." };
+    let indice = atual.requisicoes.findIndex((req) => req.id === id);
+    const existente = indice >= 0 ? atual.requisicoes[indice] : null;
+    if (existente && !existente.somenteTeste) return { erro: "Esta requisição já está na fila operacional." };
+
+    const req = requisicaoComItens(existente || structuredClone(modelo));
+    const temAtividade = req.itens.some((item) => Number(item.qtdEntregue) > 0 || Number(item.qtdCancelada) > 0) ||
+      (req.assinaturas || []).length || (req.entregas || []).length;
+    if (temAtividade) return { erro: "Esta requisição de teste já foi iniciada e não pode ser carregada novamente." };
+
+    const erroReserva = ajustarReservas(atual, totaisPorMaterial(req.itens, (item) => pendenteItem(item)));
+    if (erroReserva) return { erro: erroReserva };
+    req.somenteTeste = false;
+    req.chave ||= crypto.randomUUID();
+    req.versao = (req.versao || 0) + 1;
+    registrarEventoReq(req, "Incluída na fila de entrega para teste", operadorReq.value || "Operador A");
+    if (indice >= 0) atual.requisicoes[indice] = req;
+    else atual.requisicoes.unshift(req);
+    return { id: req.id };
+  });
+  if (resultado.erro) showAlert(resultado.erro, "err");
+  else showAlert(resultado.id + " incluída na fila Pendente de entrega.", "ok");
+}
+
+document.getElementById("massaTesteRequisicoes")?.addEventListener("click", (evento) => {
+  const botao = evento.target.closest("[data-ativar-requisicao-teste]");
+  if (!botao) return;
+  ativarRequisicaoTeste(botao.dataset.ativarRequisicaoTeste);
+}
+
 function renderHistoricoReq(req) {
   const assinaturas = req.assinaturas.map((a) => {
     const papel = papeisRequisicao.find(([id]) => id === a.papel)?.[1] ?? a.papel;
@@ -676,6 +709,7 @@ function renderHistoricoReq(req) {
 
 function renderRequisicoes() {
   const documentos = state.requisicoes.map(requisicaoComItens)
+    .filter((req) => !req.somenteTeste)
     .filter((req) => vistaReq === "historico" ? !reqEmAberto(req) : reqEmAberto(req))
     .filter((req) => requisicaoCorrespondenteBusca(req));
   listaReq.innerHTML = documentos.map((req) => {
