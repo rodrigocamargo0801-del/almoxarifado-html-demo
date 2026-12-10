@@ -12,10 +12,10 @@ let temTracoGuia = false;
 
 function papeisExigidosNaGuia(guia) {
   const itens = itensDaGuia(guia);
-  const papeis = [];
-  if (!itens.some(item => /almoxarifado/i.test(item.solicitante || ""))) papeis.push("almoxarife");
-  if (itens.some(item => !/almoxarifado/i.test(item.solicitante || ""))) papeis.push("solicitante");
-  return papeis;
+  const temItensDeSolicitantes = itens.some(item => !/almoxarifado/i.test(item.solicitante || ""));
+  // Em guias mistas, o item próprio do Almoxarifado exige assinatura por item,
+  // mas não elimina a assinatura do Almoxarife nos itens dos demais solicitantes.
+  return temItensDeSolicitantes ? ["almoxarife", "solicitante"] : [];
 }
 
 function assinaturaPorItem(guia, item, papel) {
@@ -132,9 +132,8 @@ function painelAssinaturasGuia(guia) {
   if (!solicitanteAtivo && !somenteHistorico && !guia.__almoxItemSelecionado) {
     const aviso = document.createElement("p");
     aviso.className = "assinaturas-ocultas-sem-filtro";
-    aviso.textContent = "Selecione um solicitante no filtro para exibir as assinaturas e os botões dos itens pendentes.";
+    aviso.textContent = "O Almoxarife pode assinar os itens pendentes por solicitante abaixo. Selecione uma pessoa no filtro para exibir a assinatura dela e preparar a entrega.";
     painel.append(aviso);
-    return painel;
   }
   if (somenteHistorico) {
     const aviso = document.createElement("p");
@@ -204,7 +203,6 @@ function painelAssinaturasGuia(guia) {
             botao.textContent = "Assinar com caneta digital · almoxarife · " + pessoa;
             botao.setAttribute("aria-label", `Clique aqui para assinar como Almoxarife para ${pessoa}`);
             botao.addEventListener("click", () => {
-              if (guia.__bloquearAssinaturaSemSelecao) { showAlert("Selecione primeiro ao menos uma linha pendente para assinar.", "info"); return; }
               assinaturaEmEdicao = { guiaId: guia.id, nf: guia.nf, papel: "almoxarife", pessoa };
               document.getElementById("contextoAssinatura").textContent = `${guia.id} · Almoxarife · ${pessoa} · itens pendentes dessa pessoa`;
               nomeAssinatura.value = ""; reAssinatura.value = ""; limparTracoGuia(); dialogAssinatura.showModal(); nomeAssinatura.focus();
