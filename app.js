@@ -2734,9 +2734,9 @@ function guiaTemTodasAssinaturasDeEntrega(guia) {
   return true;
 }
 
-function reabrirGuiasEntreguesSemAssinatura(atual) {
+function reabrirGuiasEntreguesSemAssinatura(atual, todasEntregues = false) {
   const alvos = (atual.guias || []).filter(guia =>
-    guiaConcluida(guia) && !guiaTemTodasAssinaturasDeEntrega(guia));
+    guiaConcluida(guia) && (todasEntregues || !guiaTemTodasAssinaturasDeEntrega(guia)));
   const reabertas = [];
   const ignoradas = [];
   for (const guia of alvos) {
@@ -2760,7 +2760,9 @@ function reabrirGuiasEntreguesSemAssinatura(atual) {
     const itens = itensDaGuia(guia);
     const registroAnterior = {
       data: nowLabel(),
-      motivo: "Reabertura de guia entregue sem todas as assinaturas válidas",
+      motivo: todasEntregues
+        ? "Reabertura solicitada para deixar a aba de guias entregues vazia"
+        : "Reabertura de guia entregue sem todas as assinaturas válidas",
       statusAnterior: guia.status || null,
       entregaGuiaAnterior: guia.entregaGuia || null,
       entregaGuiaEmAnterior: guia.entregaGuiaEm || null,
@@ -2796,18 +2798,25 @@ function reabrirGuiasEntreguesSemAssinatura(atual) {
 
 let avisoReaberturaGuiasSemAssinatura = null;
 const urlReaberturaGuias = new URL(window.location.href);
-if (urlReaberturaGuias.searchParams.get("reabrirGuias") === "sem-assinatura-v1") {
+const modoReaberturaGuias = urlReaberturaGuias.searchParams.get("reabrirGuias");
+const abrirAbaEntreguesAposReabertura = modoReaberturaGuias === "todas-entregues-v1";
+if (["sem-assinatura-v1", "todas-entregues-v1"].includes(modoReaberturaGuias)) {
   try {
-    const resultado = reabrirGuiasEntreguesSemAssinatura(state);
+    const todasEntregues = modoReaberturaGuias === "todas-entregues-v1";
+    const resultado = reabrirGuiasEntreguesSemAssinatura(state, todasEntregues);
     if (resultado.reabertas.length) {
       state = resultado.estado;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       avisoReaberturaGuiasSemAssinatura =
-        resultado.reabertas.length + " guia(s) sem todas as assinaturas válidas foram reabertas: " +
+        (todasEntregues
+          ? resultado.reabertas.length + " guia(s) entregue(s) foram reabertas; a aba de entregues deve ficar vazia: "
+          : resultado.reabertas.length + " guia(s) sem todas as assinaturas válidas foram reabertas: ") +
         resultado.reabertas.join(", ") +
         ". As assinaturas existentes foram preservadas; as saídas vinculadas foram estornadas e registradas no histórico da guia.";
     } else {
-      avisoReaberturaGuiasSemAssinatura = "Nenhuma guia entregue sem todas as assinaturas válidas foi encontrada.";
+      avisoReaberturaGuiasSemAssinatura = todasEntregues
+        ? "Nenhuma guia entregue foi encontrada; a aba de entregues já está vazia."
+        : "Nenhuma guia entregue sem todas as assinaturas válidas foi encontrada.";
     }
     if (resultado.ignoradas.length) {
       avisoReaberturaGuiasSemAssinatura += " Não alterei: " + resultado.ignoradas.join("; ") + ".";
@@ -2825,6 +2834,10 @@ renderAll();
 const abaInicial = new URLSearchParams(window.location.search).get("aba");
 if (["inicio", "balanca", "guias", "testes", "requisicoes", "movimentacoes", "inventario", "backup"].includes(abaInicial)) {
   switchTab(abaInicial);
+}
+if (abrirAbaEntreguesAposReabertura) {
+  switchTab("guias");
+  atualizarVistaGuias("entregues");
 }
 const modoInicialRequisicao = new URLSearchParams(window.location.search).get("reqView");
 if (abaInicial === "requisicoes" && modoInicialRequisicao === "entregar") {
