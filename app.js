@@ -1651,7 +1651,7 @@ function painelAssinaturasConferencia(guia) {
   return painel;
 }
 
-function renderizarViaAssinadaBalanca(guide) {
+function renderizarViaAssinadaBalanca(guide, destino = "balanca") {
   const copia = guide.envioBalanca?.guiaAssinada;
   const painel = document.createElement("section");
   painel.className = "card via-balanca-arquivada";
@@ -1660,7 +1660,9 @@ function renderizarViaAssinadaBalanca(guide) {
   const status = document.createElement("p");
   status.setAttribute("role", "status");
   status.textContent = copia
-    ? `Via assinada enviada pelo Almoxarifado em ${guide.envioBalanca.enviadaEm}. Esta é a cópia integral arquivada na Balança.`
+    ? destino === "almoxarifado"
+      ? `Via assinada enviada pelo Almoxarifado em ${guide.envioBalanca.enviadaEm}. Esta é a mesma cópia integral da Balança, com a assinatura compartilhada do Almoxarifado.`
+      : `Via assinada enviada pelo Almoxarifado em ${guide.envioBalanca.enviadaEm}. Esta é a cópia integral arquivada na Balança.`
     : "A via assinada aparecerá aqui depois que o Almoxarifado concluir a conferência e enviar.";
   painel.append(titulo, status);
   if (!copia) return painel;
@@ -2023,8 +2025,17 @@ function abrirGuia(guide, origin) {
   const painelConferencia = !conferenciaFinalizada && vistaGuias === "abertas" ? painelAssinaturasConferencia(guide) : null;
   if (conferenciaFinalizada) {
     painelViaBalanca.append(title.cloneNode(true), summary.cloneNode(true), renderizarViaAssinadaBalanca(guide));
-    painelViaAlmox.append(title, summary, filtro, legendaEstados, itens, situacao,
-      painelAssinaturasGuia(painelGuia), painelAcompanhamentoEntregasGuia(guide));
+    const somenteAlmoxarifado = todosItens.length > 0 &&
+      todosItens.every(item => /almoxarifado/i.test(item.solicitante || ""));
+    if (somenteAlmoxarifado && guide.envioBalanca?.guiaAssinada) {
+      // Quando Almoxarifado é o único solicitante, as duas abas exibem a mesma
+      // cópia integral assinada; não pedem uma segunda assinatura separada.
+      painelViaAlmox.append(title.cloneNode(true), summary.cloneNode(true),
+        renderizarViaAssinadaBalanca(guide, "almoxarifado"));
+    } else {
+      painelViaAlmox.append(title, summary, filtro, legendaEstados, itens, situacao,
+        painelAssinaturasGuia(painelGuia), painelAcompanhamentoEntregasGuia(guide));
+    }
   } else {
     painelViaBalanca.append(title, summary, filtro, legendaEstados, itens, situacao,
       ...[painelConferencia].filter(Boolean));
