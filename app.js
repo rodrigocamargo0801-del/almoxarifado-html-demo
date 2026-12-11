@@ -2685,6 +2685,140 @@ if (urlResetRequisicoes.searchParams.get("resetReq") === "entregas-v2") {
   }
 }
 
+
+function assinaturaCompletaDaEntrega(registro) {
+  return Boolean(registro && /^\d{4,10}$/.test(String(registro.re || "")) &&
+    (window.assinaturaTemDesenho
+      ? window.assinaturaTemDesenho(registro)
+      : typeof registro.imagem === "string" && registro.imagem.length > 300));
+}
+
+function guiaTemTodasAssinaturasDeEntrega(guia) {
+  const itens = itensDaGuia(guia);
+  if (!itens.length) return false;
+  const consulta = { ...guia, itens: itens.map(item => ({ ...item })) };
+  delete consulta.__solicitanteAtivo;
+  const somenteAlmoxarifado = itens.every(item => /almoxarifado/i.test(item.solicitante || ""));
+  const itensAlmoxarifado = itens.filter(item => /almoxarifado/i.test(item.solicitante || ""));
+  const pessoas = [...new Set(itens
+    .filter(item => !/almoxarifado/i.test(item.solicitante || ""))
+    .map(item => item.solicitante || "Não informado"))];
+  const assinaturas = window.assinaturasDaGuia ? window.assinaturasDaGuia(consulta) : (consulta.assinaturas || {});
+
+  if (somenteAlmoxarifado) {
+    for (const [indice, item] of itens.entries()) {
+      const registro = (window.assinaturaCompartilhadaAlmoxarifado &&
+        window.assinaturaCompartilhadaAlmoxarifado(consulta, item, indice)) ||
+        item.assinaturas?.almoxarife || item.assinaturas?.almoxarifeConferencia;
+      if (!assinaturaCompletaDaEntrega(registro)) return false;
+    }
+  } else {
+    for (const item of itensAlmoxarifado) {
+      const registro = item.assinaturas?.almoxarife || item.assinaturas?.almoxarifeConferencia;
+      if (!assinaturaCompletaDaEntrega(registro)) return false;
+    }
+    for (const pessoa of pessoas) {
+      const itensPessoa = itens.filter(item => (item.solicitante || "Não informado") === pessoa);
+      const assinaturaSolicitante = (window.assinaturaDoSolicitante &&
+        window.assinaturaDoSolicitante(consulta, pessoa)) ||
+        (pessoas.length === 1 && assinaturas.solicitante) ||
+        itensPessoa.map(item => item.assinaturas?.solicitante).find(Boolean);
+      const assinaturaAlmoxarife = (window.assinaturaDoAlmoxarife &&
+        window.assinaturaDoAlmoxarife(consulta, pessoa)) ||
+        (pessoas.length === 1 && assinaturas.almoxarife) ||
+        itensPessoa.map(item => item.assinaturas?.almoxarife).find(Boolean);
+      if (!assinaturaCompletaDaEntrega(assinaturaSolicitante) ||
+          !assinaturaCompletaDaEntrega(assinaturaAlmoxarife)) return false;
+    }
+  }
+  return true;
+}
+
+function reabrirGuiasEntreguesSemAssinatura(atual) {
+  const alvos = (atual.guias || []).filter(guia =>
+    guiaConcluida(guia) && !guiaTemTodasAssinaturasDeEntrega(guia));
+  const reabertas = [];
+  const ignoradas = [];
+  for (const guia of alvos) {
+    const movimentos = (atual.movimentacoes || []).filter(mov =>
+      mov.origem === guia.id && mov.tipo === "SAIDA" && mov.entregaGuia);
+    const estornos = movimentos.filter(mov => mov.saldoAbatido);
+    const erros = [];
+    for (const mov of estornos) {
+      const material = (atual.materiais || []).find(item => item.codigo === mov.material);
+      const qtd = Number(mov.qtd);
+      if (!material || !Number.isSafeInteger(qtd) || qtd < 1 ||
+          !Number.isSafeInteger(Number(material.saldo) + qtd)) {
+        erros.push("movimento inválido para " + (mov.material || "material desconhecido"));
+      }
+    }
+    if (erros.length) {
+      ignoradas.push(guia.id + " (" + erros.join(", ") + ")");
+      continue;
+    }
+
+    const itens = itensDaGuia(guia);
+    const registroAnterior = {
+      data: nowLabel(),
+      motivo: "Reabertura de guia entregue sem todas as assinaturas válidas",
+      statusAnterior: guia.status || null,
+      entregaGuiaAnterior: guia.entregaGuia || null,
+      entregaGuiaEmAnterior: guia.entregaGuiaEm || null,
+      itensAnteriores: itens.map(item => ({
+        id: item.id,
+        entregaGuia: item.entregaGuia || null,
+        almoxarifadoFinalizadoEm: item.almoxarifadoFinalizadoEm || null
+      })),
+      movimentosEstornados: movimentos.map(mov => ({ ...mov })),
+      saldosRestaurados: estornos.map(mov => ({ material: mov.material, quantidade: Number(mov.qtd) }))
+    };
+    guia.historicoReaberturaSemAssinatura ??= [];
+    guia.historicoReaberturaSemAssinatura.push(registroAnterior);
+
+    for (const mov of estornos) {
+      const material = atual.materiais.find(item => item.codigo === mov.material);
+      material.saldo = Number(material.saldo) + Number(mov.qtd);
+    }
+    const idsMovimentos = new Set(movimentos);
+    atual.movimentacoes = (atual.movimentacoes || []).filter(mov => !idsMovimentos.has(mov));
+
+    for (const item of guia.itens || []) {
+      delete item.entregaGuia;
+      delete item.almoxarifadoFinalizadoEm;
+    }
+    delete guia.entregaGuia;
+    delete guia.entregaGuiaEm;
+    guia.status = guia.envioBalanca?.guiaAssinada ? "Aguardando Entrega" : "Aguardando Chegada";
+    reabertas.push(guia.id);
+  }
+  return { estado: atual, reabertas, ignoradas };
+}
+
+let avisoReaberturaGuiasSemAssinatura = null;
+const urlReaberturaGuias = new URL(window.location.href);
+if (urlReaberturaGuias.searchParams.get("reabrirGuias") === "sem-assinatura-v1") {
+  try {
+    const resultado = reabrirGuiasEntreguesSemAssinatura(state);
+    if (resultado.reabertas.length) {
+      state = resultado.estado;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      avisoReaberturaGuiasSemAssinatura =
+        resultado.reabertas.length + " guia(s) sem todas as assinaturas válidas foram reabertas: " +
+        resultado.reabertas.join(", ") +
+        ". As assinaturas existentes foram preservadas; as saídas vinculadas foram estornadas e registradas no histórico da guia.";
+    } else {
+      avisoReaberturaGuiasSemAssinatura = "Nenhuma guia entregue sem todas as assinaturas válidas foi encontrada.";
+    }
+    if (resultado.ignoradas.length) {
+      avisoReaberturaGuiasSemAssinatura += " Não alterei: " + resultado.ignoradas.join("; ") + ".";
+    }
+  } catch (erroReaberturaGuias) {
+    avisoReaberturaGuiasSemAssinatura = "Não foi possível reabrir as guias: " + erroReaberturaGuias.message;
+  }
+  urlReaberturaGuias.searchParams.delete("reabrirGuias");
+  window.history.replaceState(null, "", urlReaberturaGuias);
+}
+
 // A Balança começa vazia: o operador abre um pedido e seleciona os itens.
 novaLinhaReq();
 renderAll();
@@ -2698,6 +2832,9 @@ if (abaInicial === "requisicoes" && modoInicialRequisicao === "entregar") {
 }
 if (avisoResetRequisicoes) {
   showAlert(avisoResetRequisicoes, avisoResetRequisicoes.startsWith("Não foi possível") ? "err" : "info");
+}
+if (avisoReaberturaGuiasSemAssinatura) {
+  showAlert(avisoReaberturaGuiasSemAssinatura, avisoReaberturaGuiasSemAssinatura.startsWith("Não foi possível") ? "err" : "info");
 }
 
 
