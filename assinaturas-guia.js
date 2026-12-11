@@ -99,6 +99,30 @@ function assinaturasDaGuia(guia) {
   }, {});
 }
 
+function assinaturaCompartilhadaAlmoxarifado(guia, item, indice) {
+  const copiaBalanca = guia?.envioBalanca?.guiaAssinada;
+  const itensCopia = itensDaGuia(copiaBalanca || {});
+  const itemCopia = itensCopia.find(copia => copia.id && copia.id === item.id) ||
+    itensCopia.find(copia => copia.material === item.material) ||
+    itensCopia[indice];
+  const registroViaPorItem = (guia?.segundaVia?.assinaturasAlmoxarifadoPorItem || [])
+    .find(registro => (registro.itemId && registro.itemId === item.id) || registro.material === item.material)?.assinatura;
+  const registroCopiaPorItem = (copiaBalanca?.segundaVia?.assinaturasAlmoxarifadoPorItem || [])
+    .find(registro => (registro.itemId && registro.itemId === item.id) || registro.material === item.material)?.assinatura;
+  const candidatas = [
+    item?.assinaturas?.almoxarifeConferencia,
+    itemCopia?.assinaturas?.almoxarifeConferencia,
+    item?.assinaturas?.almoxarife,
+    itemCopia?.assinaturas?.almoxarife,
+    registroViaPorItem,
+    registroCopiaPorItem,
+    guia?.segundaVia?.assinaturaAlmoxarifado,
+    copiaBalanca?.segundaVia?.assinaturaAlmoxarifado
+  ];
+  return candidatas.find(registro =>
+    registro && /^\\d{4,10}$/.test(String(registro.re || "")) && assinaturaTemDesenho(registro)) || null;
+}
+
 function painelAssinaturasGuia(guia) {
   const painel = document.createElement("section");
   painel.className = "painel-assinaturas";
@@ -142,24 +166,36 @@ function painelAssinaturasGuia(guia) {
     painel.append(aviso);
   }
   const assinaturas = assinaturasDaGuia(guia);
-  const itensAlmox = itensDaGuia(guia).filter(item => /almoxarifado/i.test(item.solicitante || ""));
-  for (const item of itensAlmox) {
+  const itensDaVia = itensDaGuia(guia);
+  const somenteAlmoxarifado = itensDaVia.length > 0 &&
+    itensDaVia.every(item => /almoxarifado/i.test(item.solicitante || ""));
+  const itensAlmox = itensDaVia.filter(item => /almoxarifado/i.test(item.solicitante || ""));
+  for (const [indice, item] of itensAlmox.entries()) {
     const registro = document.createElement("div");
     registro.className = "registro-assinatura assinatura-por-item";
     const rotulo = document.createElement("strong");
     rotulo.textContent = `${item.material} · ${item.qtd}`;
-    const ass = assinaturaPorItem(guia, item, "almoxarife");
-    if (somenteHistorico && !ass) continue;
+    const assinaturaCompartilhada = somenteAlmoxarifado
+      ? assinaturaCompartilhadaAlmoxarifado(guia, item, indice)
+      : null;
+    const ass = assinaturaCompartilhada || assinaturaPorItem(guia, item, "almoxarife");
+    if (somenteHistorico && !ass && !somenteAlmoxarifado) continue;
     const info = document.createElement("p");
-    info.textContent = ass ? `Almoxarife · ${ass.nome} · RE ${ass.re} · ${ass.data}` : "Assinatura do item pendente";
+    info.textContent = ass
+      ? assinaturaCompartilhada
+        ? `Conferência do Almoxarifado · ${ass.nome} · RE ${ass.re} · ${ass.data} · assinatura válida nas duas vias`
+        : `Almoxarife · ${ass.nome} · RE ${ass.re} · ${ass.data}`
+      : somenteAlmoxarifado
+        ? "Assinatura da conferência não localizada nas vias"
+        : "Assinatura do item pendente";
     registro.append(rotulo, info);
     if (assinaturaTemDesenho(ass)) {
-      const imagem = document.createElement("img"); imagem.src = ass.imagem; imagem.alt = "Assinatura do item " + item.material; registro.append(imagem);
+      const imagem = document.createElement("img"); imagem.src = ass.imagem; imagem.alt = "Assinatura do Almoxarifado para o item " + item.material; registro.append(imagem);
     } else if (ass) {
       const aviso = document.createElement("span");
       aviso.textContent = "Assinatura  registrada (desenho não disponível nesta massa antiga)";
       registro.append(aviso);
-    } else if (!ass && !somenteHistorico) {
+    } else if (!ass && !somenteHistorico && !somenteAlmoxarifado) {
       const botao = document.createElement("button");
       botao.type = "button"; botao.className = "btn btn-primary btn-sm"; botao.textContent = "Assinar com caneta digital";
       botao.setAttribute("aria-label", `Clique aqui para assinar ${item.material}`);
